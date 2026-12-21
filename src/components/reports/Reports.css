@@ -1,0 +1,88 @@
+.reports-container {
+  max-width: 1180px !important;
+  margin: 0 auto !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.reports-panel {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 18px rgba(15, 60, 58, 0.05) !important;
+  padding: 22px 26px !important;
+  margin-bottom: 24px !important;
+  max-width: 1180px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.report-list-table .report-actions-cell {
+  vertical-align: middle;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.report-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-actions > button:first-child {
+  flex: 0 0 8.5em;
+  text-align: center;
+}
+
+.report-actions > .report-edit-btn {
+  flex: 1 0 auto;
+  justify-content: center;
+}
+
+.report-list-table {
+  table-layout: auto;
+}
+
+.report-list-table th:nth-child(1),
+.report-list-table td:nth-child(1) { width: 14%; }
+
+.report-list-table th:nth-child(2),
+.report-list-table td:nth-child(2) { width: 14%; }
+
+.report-list-table th:nth-child(3),
+.report-list-table td:nth-child(3) { overflow-wrap: anywhere; }
+
+.report-list-table th:nth-child(4),
+.report-list-table td:nth-child(4) { width: 12%; }
+
+.report-list-table th:nth-child(5),
+.report-list-table td:nth-child(5) { width: 9%; }
+
+.report-list-table th:nth-child(6),
+.report-list-table td:nth-child(6) { width: 1%; }
+
+.report-number-cell,
+.report-created-cell,
+.report-status-cell {
+  white-space: nowrap;
+}
+
+.report-patient-cell { overflow-wrap: anywhere; }
+
+.preview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.preview-head > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.status.partial { color:#804300; background:#fff0cd; }
