@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import PatientInterpretation from '../common/PatientInterpretation';
+import {isInterpretation,interpretationFields} from '../../utils/interpretations';
 import { useApp } from '../../context/AppContext';
 import { SAMPLE_TYPES } from '../../constants';
 import { patientName } from '../../utils/helpers';
@@ -7,7 +9,7 @@ import { LuSquarePen } from 'react-icons/lu';
 import './EditReportModal.css';
 
 export default function EditReportModal({ report, patient, isOpen, onClose }) {
-  const { updateReport } = useApp();
+  const { updateReport, currentUser } = useApp();
 
   const [formData, setFormData] = useState({
     status: 'Final',
@@ -30,6 +32,7 @@ export default function EditReportModal({ report, patient, isOpen, onClose }) {
         collectedOn: report.collectedOn || '',
         fee: report.fee !== undefined ? report.fee : 0,
         tests: (report.tests || []).map((t) => ({
+          ...t,
           name: t.name || '',
           value: t.value ?? '',
           unit: t.unit || '',
@@ -83,7 +86,10 @@ export default function EditReportModal({ report, patient, isOpen, onClose }) {
         ...(Number(formData.fee) !== Number(report.fee) ? { fee: Number(formData.fee) } : {}),
         items: formData.tests
           .filter((t) => !t.formulaSnapshot && t.resultConfig?.control !== 'calculated')
-          .map((t) => ({
+          .filter(t=>!isInterpretation(t) || t.edited)
+          .map((t) => isInterpretation(t) ? {
+            reportItemId:t.reportItemId, value:t.value, ...interpretationFields(t)
+          } : ({
             reportItemId: t.reportItemId,
             testName: t.name,
             ...(!['select', 'radio', 'multi-select'].includes(t.resultConfig?.control)
@@ -213,8 +219,13 @@ export default function EditReportModal({ report, patient, isOpen, onClose }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {formData.tests.map((test, index) => (
-                    <tr key={test.name || index}>
+                  {formData.tests.map((test, index) => isInterpretation(test) ?
+                    <tr key={test.reportItemId}><td colSpan={5}>
+                      <PatientInterpretation row={test} canManage={['administrator','pathologist'].includes(currentUser?.role)}
+                        disabled={submitting || !['administrator','pathologist','technician'].includes(currentUser?.role)}
+                        update={patch=>setFormData(prev=>({...prev,tests:prev.tests.map((t,i)=>i===index?{...t,...patch,edited:true}:t)}))}/>
+                    </td></tr> : (
+                    <tr key={test.reportItemId || index}>
                       <td>
                         <b>{test.name}</b>
                       </td>

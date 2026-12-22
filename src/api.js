@@ -12,7 +12,7 @@ const getAuthHeaders = () => {
   };
 };
 
-const handleResponse = async (res) => {
+const handleResponse = async (res, { includeMeta = false } = {}) => {
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
     const errorMsg = json.message || json.error?.message || `The API returned HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}.`;
@@ -25,7 +25,7 @@ const handleResponse = async (res) => {
     json.data._apiMessage = json.message || 'Operation successful';
     json.data._success = json.success;
   }
-  return json.data;
+  return includeMeta ? json : json.data;
 };
 
 async function request(path, method = 'GET', body, signal) {
@@ -246,12 +246,13 @@ const backendApi = {
     return handleResponse(res);
   },
 
-  async getReports(params = {}) {
+  async getReports(params = {}, signal) {
     const query = new URLSearchParams(params).toString();
     const res = await fetch(`${API_BASE}/reports?${query}`, {
+      signal,
       headers: getAuthHeaders(),
     });
-    return handleResponse(res);
+    return handleResponse(res, { includeMeta: params.view === 'queue' });
   },
 
   getReport(id, signal) {
@@ -276,11 +277,14 @@ const backendApi = {
     return handleResponse(res);
   },
 
-  async saveResults(reportId, items, expectedVersion) {
+  interpretationMasters(id, data) {
+    return request('/test-catalogue/interpretations' + (id ? '/' + encodeURIComponent(id) : ''), data ? 'PUT' : 'GET', data);
+  },
+  async saveResults(reportId, items, expectedVersion, addInterpretation) {
     const res = await fetch(`${API_BASE}/reports/${reportId}/results`, {
       method: 'PATCH',
       headers: getAuthHeaders(),
-      body: JSON.stringify({ items, expectedVersion }),
+      body: JSON.stringify({ items, expectedVersion, addInterpretation }),
     });
     return handleResponse(res);
   },
@@ -406,7 +410,10 @@ const backendApi = {
     const res = await fetch(`${API_BASE}/test-catalogue/categories/${cat}/tests?${query}`, {
       headers: getAuthHeaders(),
     });
-    return handleResponse(res);
+    const { data, meta } = await handleResponse(res, { includeMeta: true });
+    return Array.isArray(data) && meta?.pagination
+      ? { tests: data, pagination: meta.pagination }
+      : data;
   },
 
   async getCatalogueTest(testId) {

@@ -7,7 +7,7 @@ import EditReportModal from './EditReportModal';
 import './Reports.css';
 
 export default function Reports() {
-  const { finalReports, data, openReport, finalise } = useApp();
+  const { finalReports, data, openReport, finalise, reportsStatus, syncWithBackend } = useApp();
   const { editingReport, setEditingReport, editError, onEdit } = useReportEdit();
   const editingPatient = editingReport
     ? data.patients.find(
@@ -27,18 +27,31 @@ export default function Reports() {
           <span className="eyebrow">REPORTS</span>
         </div>
       </header>
-      <section className="panel reports-panel">
+      <section className="panel reports-panel" aria-busy={reportsStatus === 'loading'}>
         {editError && <div className="catalogue-error-banner" role="alert">{editError}</div>}
-        <ReportList
-          reports={finalReports}
-          patients={data.patients}
-          onOpen={openReport}
-          onEdit={onEdit}
-        />
+        {reportsStatus === 'loading' ? (
+          <div role="status" className="result-loader">
+            <span aria-hidden="true" className="result-loader-spinner" />
+            Loading reports…
+          </div>
+        ) : reportsStatus === 'error' ? (
+          <div role="alert" className="result-loader">
+            Could not load reports.
+            <button type="button" className="secondary" onClick={() => syncWithBackend('reports')}>Retry</button>
+          </div>
+        ) : (
+          <ReportList
+            reports={finalReports}
+            patients={data.patients}
+            onOpen={openReport}
+            onEdit={onEdit}
+          />
+        )}
       </section>
 
       {editingReport && (
         <EditReportModal
+          key={editingReport.id}
           report={editingReport}
           patient={editingPatient}
           isOpen={Boolean(editingReport)}

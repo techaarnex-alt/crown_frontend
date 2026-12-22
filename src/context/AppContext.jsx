@@ -33,13 +33,14 @@ export const AppContext = createContext(null);
 
 const reportNotificationRoles = ['administrator', 'receptionist', 'technician', 'pathologist'];
 
-const fetchDraftReports = async () => {
+const fetchDraftReports = async (signal) => {
   const reports = [];
   const limit = 100;
   for (let page = 1; ; page += 1) {
-    const rows = await api.getReports({ status: 'Draft', page, limit });
+    const {data: rows, meta} = await api.getReports({ status: 'Draft', page, limit, view:'queue' }, signal);
+    if (!Array.isArray(rows)) throw new Error('Invalid result queue response.');
     reports.push(...rows);
-    if (rows.length < limit) return reports;
+    if (rows.length < limit || page >= meta?.pagination?.pages) return reports;
   }
 };
 
@@ -146,7 +147,9 @@ export function AppProvider({ children }) {
   const [labProfile, setLabProfile] = useState(DEFAULT_LAB_PROFILE);
   const [testGroups, setTestGroups] = useState([]);
   const [dashboardStats, setDashboardStats] = useState(null);
-  const workspaceSyncRef = useRef(false);
+  const workspaceSyncRef = useRef(null);
+  const [queueStatus, setQueueStatus] = useState('loading');
+  const [reportsStatus, setReportsStatus] = useState('loading');
 
   // A persisted token is never trusted until the backend validates it. This
   // prevents legacy demo-session values from opening the application.
@@ -394,8 +397,13 @@ export function AppProvider({ children }) {
     // Request only the data used by the active workspace. The booking
     // catalogue is loaded separately above because it is shared by the
     // patient-registration and booking screens.
-    if (workspaceSyncRef.current) return;
-    workspaceSyncRef.current = true;
+    workspaceSyncRef.current?.abort();
+    const controller = new AbortController();
+    workspaceSyncRef.current = controller;
+    const isQueue = requestedView === 'results';
+    const isReports = requestedView === 'reports';
+    if (isReports) setReportsStatus('loading');
+    if (isQueue) setQueueStatus('loading');
     try {
       const needsPatients = ['patients', 'newreport'].includes(requestedView);
       const needsDoctors = requestedView === 'doctors';
@@ -424,16 +432,17 @@ export function AppProvider({ children }) {
         fetchedLab,
       ] = await Promise.all([
         needsPatients ? api.getPatients({ limit: 100 }).catch(() => null) : null,
-        reportParams ? api.getReports(reportParams).catch(() => null) : null,
-        requestedView === 'results' ? fetchDraftReports().catch(() => null) : null,
+        isReports ? api.getReports(reportParams, controller.signal)
+          : reportParams ? api.getReports(reportParams).catch(() => null) : null,
+        isQueue ? fetchDraftReports(controller.signal) : null,
         needsDoctors ? api.getDoctors().catch(() => null) : null,
         null,
         null,
         null,
       ]);
-      const fetchedReports = draftReports
-        ? [...new Map([...draftReports, ...(recentReports || [])].map((report) => [report._id, report])).values()]
-        : recentReports;
+      if (controller.signal.aborted) return;
+      const fetchedReports = draftReports ?? recentReports;
+      if (isReports && !Array.isArray(fetchedReports)) throw new Error('Invalid reports response.');
 
 
       if (fetchedLab) {
@@ -552,6 +561,7 @@ export function AppProvider({ children }) {
               id: r._id,
               backendId: r._id,
               number: r.reportNumber,
+              queueSummary: isQueue,
               patientId:
                 r.patientSnapshot?.patientNumber ||
                 r.patientId?._id ||
@@ -598,7 +608,10 @@ export function AppProvider({ children }) {
               bookedServices: r.bookedServices || [],
               invoice: r.invoice || null,
               hasCustomItemOrder: Boolean(r.hasCustomItemOrder),
-              tests: normalizeReportItems(r.items || []),
+              tests: isQueue ? (r.items || []).map(item => ({
+                name: item.testNameSnapshot, parameterType: item.parameterType,
+                bookedServiceId: item.bookedServiceId, parentPanelName: item.parentPanelName,
+              })) : normalizeReportItems(r.items || []),
             };
           });
           changed = true;
@@ -661,17 +674,22 @@ export function AppProvider({ children }) {
           changed = true;
         }
 
-        if (changed) {
+        if (changed && !isQueue) {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         }
         return next;
       });
+      if (isQueue) setQueueStatus('ready');
+      if (isReports) setReportsStatus('ready');
     } catch (error) {
+      if (controller.signal.aborted) return;
+      if (isQueue) setQueueStatus('error');
+      if (isReports) setReportsStatus('error');
       // Individual requests are handled independently above, but retain the
       // existing screen data if the API is temporarily unavailable.
       console.warn('Workspace data load failed:', error);
     } finally {
-      workspaceSyncRef.current = false;
+      if (workspaceSyncRef.current === controller) workspaceSyncRef.current = null;
     }
   };
 
@@ -679,6 +697,11 @@ export function AppProvider({ children }) {
     if (loggedIn && view !== 'tests') {
       syncWithBackend();
     }
+    return () => {
+      workspaceSyncRef.current?.abort();
+      if (view === 'results') setQueueStatus('loading');
+      if (view === 'reports') setReportsStatus('loading');
+    };
   }, [loggedIn, view]);
 
   useEffect(() => {
@@ -1180,6 +1203,14 @@ export function AppProvider({ children }) {
           ...item,
           id: item.id || serverReport._id,
           backendId: serverReport._id || item.backendId,
+          queueSummary: false,
+          doctorId: serverReport.doctorId ?? item.doctorId,
+          doctorPercentage: serverReport.doctorSnapshot?.referralPercentage ?? item.doctorPercentage,
+          paymentMethod: serverReport.paymentMethod ?? item.paymentMethod,
+          fee: serverReport.fee ?? item.fee,
+          paid: serverReport.paid ?? item.paid,
+          discount: serverReport.discount ?? item.discount,
+          registeredOn: serverReport.registeredOn || item.registeredOn,
           ...(serverReport.status ? { isPartial: serverReport.isPartial, finalResultIds: serverReport.finalResultIds } : {}),
           status: serverReport.status ?? item.status,
           version: serverReport.version ?? item.version,
@@ -1235,6 +1266,7 @@ export function AppProvider({ children }) {
     const items = tests.map(row => ({
       reportItemId: row.reportItemId,
       ...interpretationFields(row),
+      ...(isInterpretation(row) && {bookedServiceId:row.bookedServiceId,parameterDefId:row.parameterDefId}),
       testName: row.name,
       ...((row.formulaSnapshot || row.resultConfig?.control === 'calculated')
         ? (row.override ? { override: row.override } : {})
@@ -1273,11 +1305,6 @@ export function AppProvider({ children }) {
   const openReport = (report) => {
     setSelectedId(report.id);
     setView('preview');
-    if (report?.backendId) {
-      api.getReport(report.backendId).then((fresh) => {
-        if (fresh?._id) syncSavedReport(report.backendId, fresh);
-      }).catch(() => {});
-    }
   };
 
   const openInvoice = (report) => {
@@ -2195,6 +2222,8 @@ export function AppProvider({ children }) {
     // Methods
     save,
     syncWithBackend,
+    queueStatus,
+    reportsStatus,
     loadTestBookingData,
     chosenInvestigations,
     registerPatient,

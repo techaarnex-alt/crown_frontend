@@ -787,7 +787,7 @@ input[disabled] {
   font-size: 10px;
 }
 
-.report-table th {
+.report-table > thead > tr > th {
   padding: 3mm;
   border-top: .6mm solid #304d9f;
   border-bottom: .6mm solid #304d9f;
@@ -800,22 +800,22 @@ input[disabled] {
   text-transform: uppercase;
 }
 
-.report-table th:first-child {
+.report-table > thead > tr > th:first-child {
   width: 32%;
 }
 
-.report-table th:nth-child(2),
-.report-table th:nth-child(3) {
+.report-table > thead > tr > th:nth-child(2),
+.report-table > thead > tr > th:nth-child(3) {
   width: 12%;
   text-align: center;
 }
 
-.report-table th:nth-child(4) {
+.report-table > thead > tr > th:nth-child(4) {
   width: 44%;
   text-align: center;
 }
 
-.report-table td {
+.report-table > tbody > tr > td {
   padding: 1.5mm;
   border: .35mm solid #d7e0f0;
   background: rgba(255, 255, 255, .92);
@@ -823,29 +823,29 @@ input[disabled] {
   overflow-wrap: anywhere;
 }
 
-.report-table td:nth-child(n+2) {
+.report-table > tbody > tr > td:nth-child(n+2) {
   text-align: center;
 }
 
-.report-table tbody tr:not(.department):nth-child(odd) td {
+.report-table > tbody > tr:not(.department):nth-child(odd) > td {
   background: #f7f9fd;
 }
 
-.report-table td b {
+.report-table > tbody > tr > td > b {
   display: block;
   color: #29498e;
   font-size: 10.5px;
   letter-spacing: .015em;
 }
 
-.report-table td small {
+.report-table > tbody > tr > td > small {
   display: block;
   margin-top: 1mm;
   color: #6a7c99;
   font-size: 8px;
 }
 
-.report-table .department td {
+.report-table > tbody > tr.department > td {
   padding: 2mm;
   border-bottom: 0;
   background: transparent;
@@ -3613,53 +3613,53 @@ button:hover {
   border-spacing: 0 !important;
 }
 
-.report-table tbody tr td {
+.report-table > tbody > tr > td {
   border: none !important;
   border-radius: 0 !important;
 }
 
-.report-table tbody tr:not(.department) td {
+.report-table > tbody > tr:not(.department) > td {
   border: none !important;
   border-radius: 0 !important;
 }
 
-.report-table tbody tr:not(.department) td:first-child {
+.report-table > tbody > tr:not(.department) > td:first-child {
   border: none !important;
   border-radius: 0 !important;
 }
 
-.report-table tbody tr:not(.department) td:last-child {
+.report-table > tbody > tr:not(.department) > td:last-child {
   border: none !important;
   border-radius: 0 !important;
 }
 
-.report-table tbody tr:not(.department):not(.out-of-range) td {
+.report-table > tbody > tr:not(.department):not(.out-of-range) > td {
   color: #3b5176;
   font-weight: 400;
   background: transparent !important;
 }
 
-.report-table tbody tr:not(.department):not(.out-of-range) td b {
+.report-table > tbody > tr:not(.department):not(.out-of-range):not(.report-interpretation) > td b {
   color: #29498e;
   font-weight: 650;
 }
 
-.report-table tbody tr:not(.department):not(.out-of-range) td small {
+.report-table > tbody > tr:not(.department):not(.out-of-range):not(.report-interpretation) > td small {
   color: #6a7c99;
   font-weight: 400;
 }
 
-.report-table tbody tr.out-of-range td {
+.report-table > tbody > tr.out-of-range > td {
   border: none !important;
   border-radius: 0 !important;
 }
 
-.report-table tbody tr.out-of-range td:first-child {
+.report-table > tbody > tr.out-of-range > td:first-child {
   border: none !important;
   border-radius: 0 !important;
 }
 
-.report-table tbody tr.out-of-range td:last-child {
+.report-table > tbody > tr.out-of-range > td:last-child {
   border: none !important;
   border-radius: 0 !important;
 }
@@ -3756,7 +3756,7 @@ button:hover {
 }
 
 /* Table Column Headers */
-.report-table th {
+.report-table > thead > tr > th {
   background: #fff;
   color: #253a58;
   font-family: Arial, Helvetica, sans-serif;
@@ -3765,14 +3765,14 @@ button:hover {
 }
 
 /* 5. Test Name (Arial Regular 10px) */
-.report-table td {
+.report-table > tbody > tr > td {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 10px;
   border: none !important;
   border-bottom: none !important;
 }
 
-.report-table tbody tr:not(.department) td:first-child b {
+.report-table > tbody > tr:not(.department):not(.report-interpretation) > td:first-child b {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 13px;
   font-weight: normal;
@@ -3780,13 +3780,13 @@ button:hover {
 }
 
 /* 6. Observed Result (Normal) (Arial Regular 10px) */
-.report-table tbody tr:not(.department):not(.out-of-range) td:nth-child(2) {
+.report-table > tbody > tr:not(.department):not(.out-of-range) > td:nth-child(2) {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 10px;
   font-weight: normal;
 }
 
-.report-table tbody tr:not(.department):not(.out-of-range) td:nth-child(2) b {
+.report-table > tbody > tr:not(.department):not(.out-of-range) > td:nth-child(2) b {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 13px;
   font-weight: normal;
@@ -3794,33 +3794,33 @@ button:hover {
 }
 
 /* 7. Abnormal Result (Arial Bold 10px - emphasized bold) */
-.report-table tbody tr.out-of-range td {
+.report-table > tbody > tr.out-of-range > td {
   background: transparent !important;
   border: none !important;
   color: #253a58;
 }
 
-.report-table tbody tr.out-of-range td:first-child {
+.report-table > tbody > tr.out-of-range > td:first-child {
   border: none !important;
 }
 
-.report-table tbody tr.out-of-range td:first-child b {
+.report-table > tbody > tr.out-of-range > td:first-child b {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 13px;
   font-weight: bold;
   color: #111827;
 }
 
-.report-table tbody tr.out-of-range td:last-child {
+.report-table > tbody > tr.out-of-range > td:last-child {
   border: none !important;
 }
 
-.report-table tbody tr.out-of-range td:nth-child(2) {
+.report-table > tbody > tr.out-of-range > td:nth-child(2) {
   background: transparent !important;
   border: none !important;
 }
 
-.report-table tbody tr.out-of-range td:nth-child(2) b {
+.report-table > tbody > tr.out-of-range > td:nth-child(2) b {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 13px;
   font-weight: bold;
@@ -3828,14 +3828,14 @@ button:hover {
 }
 
 /* 8. Reference Range & Units (Arial Regular 9.5px) */
-.report-table tbody tr:not(.department) td:nth-child(3) {
+.report-table > tbody > tr:not(.department) > td:nth-child(3) {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 13px;
   font-weight: normal;
   color: #253a58;
 }
 
-.report-table tbody tr:not(.department) td:nth-child(4) {
+.report-table > tbody > tr:not(.department) > td:nth-child(4) {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 13px;
   font-weight: normal;
@@ -3843,14 +3843,14 @@ button:hover {
 }
 
 /* 9. Interpretation / Method (Arial Regular 9px) */
-.report-table td small {
+.report-table > tbody > tr > td small {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 9px;
   font-weight: normal;
   color: #4d5d76;
 }
 
-.report-table tbody tr.out-of-range td small {
+.report-table > tbody > tr.out-of-range > td small {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 9px;
   font-weight: normal;

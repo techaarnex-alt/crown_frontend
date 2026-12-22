@@ -1,15 +1,22 @@
-import FormulaManagement from './FormulaManagement';
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useApp } from '../../context/AppContext';
-import { api } from '../../api';
-import { useDebouncedValue } from '../../hooks/useSearchScheduling';
-import CategoryNav, { REQUIRED_CATEGORIES } from './CategoryNav';
-import CatalogueTable from './CatalogueTable';
-import TestView from './TestView';
-import TestEdit from './TestEdit';
-import Breadcrumbs from './Breadcrumbs';
-import ReorderModal from './ReorderModal';
-import './TestCatalogue.css';
+import FormulaManagement from "./FormulaManagement";
+import InterpretationSearch from "./InterpretationSearch";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
+import { useApp } from "../../context/AppContext";
+import { api } from "../../api";
+import { useDebouncedValue } from "../../hooks/useSearchScheduling";
+import CategoryNav, { REQUIRED_CATEGORIES } from "./CategoryNav";
+import CatalogueTable from "./CatalogueTable";
+import TestView from "./TestView";
+import TestEdit from "./TestEdit";
+import Breadcrumbs from "./Breadcrumbs";
+import ReorderModal from "./ReorderModal";
+import "./TestCatalogue.css";
 
 // URL Parser for nested catalogue routing
 const parseCataloguePath = () => {
@@ -20,58 +27,71 @@ const parseCataloguePath = () => {
   // /test-catalogue/:category/:testId
   // /test-catalogue/:category
   // /test-catalogue
-  const segments = pathname.replace(/^\/test-catalogue\/?/, '').split('/').filter(Boolean);
+  const segments = pathname
+    .replace(/^\/test-catalogue\/?/, "")
+    .split("/")
+    .filter(Boolean);
 
   if (segments.length === 0) {
-    return { mode: 'list', category: 'All', testId: null };
+    return { mode: "list", category: "All", testId: null };
   }
 
   const category = decodeURIComponent(segments[0]);
 
-  if (segments[1] === 'new') {
-    return { mode: 'new', category, testId: null };
+  if (segments[1] === "new") {
+    return { mode: "new", category, testId: null };
   }
 
   if (segments.length >= 2) {
     const testId = decodeURIComponent(segments[1]);
-    const isEdit = segments[2] === 'edit';
-    return { mode: isEdit ? 'edit' : 'view', category, testId };
+    const isEdit = segments[2] === "edit";
+    return { mode: isEdit ? "edit" : "view", category, testId };
   }
 
-  return { mode: 'list', category, testId: null };
+  return { mode: "list", category, testId: null };
 };
 
 export default function TestCatalogue() {
-  const formulaId = new URLSearchParams(window.location.search).get('formula');
+  const formulaId = new URLSearchParams(window.location.search).get("formula");
   const [showFormulas, setShowFormulas] = useState(Boolean(formulaId));
-  const { printCatalogue } = useApp();
+  const { printCatalogue, currentUser } = useApp();
+  const [showDefaults, setShowDefaults] = useState(false);
 
   // Route state
   const [route, setRoute] = useState(parseCataloguePath);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState("");
 
   // Categories & Dynamic Counts
-  const [categoriesData, setCategoriesData] = useState({ categories: [], totals: {} });
+  const [categoriesData, setCategoriesData] = useState({
+    categories: [],
+    totals: {},
+  });
   const [categoriesLoading, setCategoriesLoading] = useState(true);
 
   // Tests list state
   const [tests, setTests] = useState([]);
   const [testsLoading, setTestsLoading] = useState(false);
-  const [pagination, setPagination] = useState({ page: 1, limit: 25, total: 0, pages: 1 });
-  const [searchQuery, setSearchQuery] = useState('');
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 25,
+    total: 0,
+    pages: 1,
+  });
+  const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebouncedValue(searchQuery, 350);
-  const [testTypeFilter, setTestTypeFilter] = useState('all');
-  const [sampleFilter, setSampleFilter] = useState('all');
+  const [testTypeFilter, setTestTypeFilter] = useState("all");
+  const [sampleFilter, setSampleFilter] = useState("all");
   const [pageSize, setPageSize] = useState(25);
   const [currentPage, setCurrentPage] = useState(1);
   const testsRequestRef = useRef(0);
 
   // Modals
-  const [showCategoryReorderModal, setShowCategoryReorderModal] = useState(false);
+  const [showCategoryReorderModal, setShowCategoryReorderModal] =
+    useState(false);
 
   // Synchronize route with browser history
   const navigateTo = useCallback((path) => {
-    window.history.pushState({}, '', path);
+    window.history.pushState({}, "", path);
     setRoute(parseCataloguePath());
   }, []);
 
@@ -80,8 +100,8 @@ export default function TestCatalogue() {
     const handlePopState = () => {
       setRoute(parseCataloguePath());
     };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
   // Fetch categories & dynamic counts
@@ -102,7 +122,7 @@ export default function TestCatalogue() {
 
   // Fetch tests for current category and filters
   const fetchTests = useCallback(async () => {
-    if (route.mode !== 'list') return;
+    if (route.mode !== "list") return;
 
     const requestId = ++testsRequestRef.current;
 
@@ -112,15 +132,16 @@ export default function TestCatalogue() {
         page: currentPage,
         limit: pageSize,
       };
-      if (debouncedSearchQuery.trim()) params.search = debouncedSearchQuery.trim();
-      if (testTypeFilter !== 'all') params.testType = testTypeFilter;
-      if (sampleFilter !== 'all') params.sampleType = sampleFilter;
+      if (debouncedSearchQuery.trim())
+        params.search = debouncedSearchQuery.trim();
+      if (testTypeFilter !== "all") params.testType = testTypeFilter;
+      if (sampleFilter !== "all") params.sampleType = sampleFilter;
 
       const res = await api.getCatalogueTests(route.category, params);
       // A slower, previous request must never replace a newer search result.
       if (requestId !== testsRequestRef.current) return;
 
-      setTests(Array.isArray(res) ? res : (res?.tests || []));
+      setTests(Array.isArray(res) ? res : res?.tests || []);
       if (res?.pagination) {
         setPagination(res.pagination);
       } else {
@@ -137,7 +158,15 @@ export default function TestCatalogue() {
     } finally {
       if (requestId === testsRequestRef.current) setTestsLoading(false);
     }
-  }, [route.mode, route.category, currentPage, pageSize, debouncedSearchQuery, testTypeFilter, sampleFilter]);
+  }, [
+    route.mode,
+    route.category,
+    currentPage,
+    pageSize,
+    debouncedSearchQuery,
+    testTypeFilter,
+    sampleFilter,
+  ]);
 
   useEffect(() => {
     fetchTests();
@@ -146,9 +175,9 @@ export default function TestCatalogue() {
   // Reset pagination when category, search or filters change
   const handleCategorySelect = (cat) => {
     setCurrentPage(1);
-    setSearchQuery('');
-    setTestTypeFilter('all');
-    setSampleFilter('all');
+    setSearchQuery("");
+    setTestTypeFilter("all");
+    setSampleFilter("all");
     navigateTo(`/test-catalogue/${encodeURIComponent(cat)}`);
   };
 
@@ -166,52 +195,56 @@ export default function TestCatalogue() {
   const handleSaveCategoryOrder = async (orderedCategoryNames) => {
     await api.reorderCatalogueCategories(orderedCategoryNames);
     await fetchCategories();
-    setNotice('Category order updated successfully.');
-    setTimeout(() => setNotice(''), 3000);
+    setNotice("Category order updated successfully.");
+    setTimeout(() => setNotice(""), 3000);
   };
 
   // Delete test
   const handleDeleteTest = async (test) => {
-    const testName = test.name || 'this test';
-    if (!window.confirm(`Are you sure you want to remove "${testName}" from the catalogue?`)) {
+    const testName = test.name || "this test";
+    if (
+      !window.confirm(
+        `Are you sure you want to remove "${testName}" from the catalogue?`,
+      )
+    ) {
       return;
     }
 
     try {
       await api.deleteCatalogueTest(test.id || test._id);
       setNotice(`"${testName}" has been removed from catalogue.`);
-      setTimeout(() => setNotice(''), 3000);
+      setTimeout(() => setNotice(""), 3000);
       fetchCategories();
       fetchTests();
     } catch (err) {
-      alert(err.message || 'Failed to remove test');
+      alert(err.message || "Failed to remove test");
     }
   };
 
   // Build Breadcrumbs
   const breadcrumbs = useMemo(() => {
-    const list = [
-      { label: 'Test Catalogue', path: '/test-catalogue' },
-    ];
+    const list = [{ label: "Test Catalogue", path: "/test-catalogue" }];
 
-    if (route.category && route.category !== 'All') {
+    if (route.category && route.category !== "All") {
       list.push({
         label: route.category,
         path: `/test-catalogue/${encodeURIComponent(route.category)}`,
       });
     }
 
-    if (route.mode === 'new') {
-      list.push({ label: 'New Test', path: '' });
-    } else if (route.mode === 'view' || route.mode === 'edit') {
-      const currentTest = tests.find((t) => String(t.id || t._id) === String(route.testId));
-      const testName = currentTest?.name || 'Test Details';
+    if (route.mode === "new") {
+      list.push({ label: "New Test", path: "" });
+    } else if (route.mode === "view" || route.mode === "edit") {
+      const currentTest = tests.find(
+        (t) => String(t.id || t._id) === String(route.testId),
+      );
+      const testName = currentTest?.name || "Test Details";
       list.push({
         label: testName,
         path: `/test-catalogue/${encodeURIComponent(route.category)}/${encodeURIComponent(route.testId)}`,
       });
-      if (route.mode === 'edit') {
-        list.push({ label: 'Edit', path: '' });
+      if (route.mode === "edit") {
+        list.push({ label: "Edit", path: "" });
       }
     }
 
@@ -225,7 +258,8 @@ export default function TestCatalogue() {
         <div>
           <span className="eyebrow">TEST CATALOGUE</span>
           <p className="page-head-subtext">
-            Nested test catalogue management with 3-level ordering, parameters &amp; rates.
+            Nested test catalogue management with 3-level ordering, parameters
+            &amp; rates.
           </p>
         </div>
         <div className="catalogue-page-head-actions">
@@ -233,12 +267,22 @@ export default function TestCatalogue() {
             {showFormulas ? 'Close Formula Management' : 'Formula Management'}
           </button> */}
           {printCatalogue && (
-            <button type="button" className="secondary" onClick={printCatalogue}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={printCatalogue}
+            >
               Print test availability / Save PDF
             </button>
           )}
         </div>
       </header>
+      {route.mode === "list" && ["administrator", "pathologist"].includes(currentUser?.role) && (
+        <details onToggle={event => setShowDefaults(event.currentTarget.open)}>
+          <summary style={{cursor:"pointer",fontWeight:600}}>Interpretation defaults</summary>
+          {showDefaults && <InterpretationSearch />}
+        </details>
+      )}
 
       {/* Breadcrumb Navigation */}
       <Breadcrumbs crumbs={breadcrumbs} onNavigate={navigateTo} />
@@ -247,7 +291,7 @@ export default function TestCatalogue() {
       <CategoryNav
         categories={categoriesData.categories}
         totals={categoriesData.totals}
-        selectedCategory={route.category || 'All'}
+        selectedCategory={route.category || "All"}
         onSelectCategory={handleCategorySelect}
         onOpenCategoryReorder={() => setShowCategoryReorderModal(true)}
       />
@@ -257,12 +301,12 @@ export default function TestCatalogue() {
       {notice && <div className="catalogue-notice-banner">{notice}</div>}
 
       {/* Dynamic Route View Switching (Phases 3, 4, 5, 6) */}
-      {route.mode === 'list' && (
+      {route.mode === "list" && (
         <section className="panel catalogue-main-panel">
           <CatalogueTable
             tests={tests}
             totalTests={pagination.total}
-            category={route.category || 'All'}
+            category={route.category || "All"}
             searchQuery={searchQuery}
             onSearchChange={handleSearchChange}
             testTypeFilter={testTypeFilter}
@@ -277,53 +321,69 @@ export default function TestCatalogue() {
             loading={testsLoading}
             onViewTest={(test) =>
               navigateTo(
-                `/test-catalogue/${encodeURIComponent(test.category || route.category)}/${encodeURIComponent(test.id || test._id)}`
+                `/test-catalogue/${encodeURIComponent(test.category || route.category)}/${encodeURIComponent(test.id || test._id)}`,
               )
             }
             onDeleteTest={handleDeleteTest}
             onAddNewTest={() =>
-              navigateTo(`/test-catalogue/${encodeURIComponent(route.category === 'All' ? 'Haematology' : route.category)}/new`)
+              navigateTo(
+                `/test-catalogue/${encodeURIComponent(route.category === "All" ? "Haematology" : route.category)}/new`,
+              )
             }
           />
         </section>
       )}
 
-      {route.mode === 'view' && route.testId && (
+      {route.mode === "view" && route.testId && (
         <section className="panel catalogue-main-panel">
           <TestView
             testId={route.testId}
             category={route.category}
-            onBack={() => navigateTo(`/test-catalogue/${encodeURIComponent(route.category)}`)}
+            onBack={() =>
+              navigateTo(
+                `/test-catalogue/${encodeURIComponent(route.category)}`,
+              )
+            }
             onEdit={() =>
-              navigateTo(`/test-catalogue/${encodeURIComponent(route.category)}/${encodeURIComponent(route.testId)}/edit`)
+              navigateTo(
+                `/test-catalogue/${encodeURIComponent(route.category)}/${encodeURIComponent(route.testId)}/edit`,
+              )
             }
             onEditParameter={() =>
-              navigateTo(`/test-catalogue/${encodeURIComponent(route.category)}/${encodeURIComponent(route.testId)}/edit`)
+              navigateTo(
+                `/test-catalogue/${encodeURIComponent(route.category)}/${encodeURIComponent(route.testId)}/edit`,
+              )
             }
             noticeMessage={notice}
           />
         </section>
       )}
 
-      {(route.mode === 'edit' || route.mode === 'new') && (
+      {(route.mode === "edit" || route.mode === "new") && (
         <section className="panel catalogue-main-panel">
           <TestEdit
             testId={route.testId}
             category={route.category}
-            isNew={route.mode === 'new'}
+            isNew={route.mode === "new"}
             onBack={() => {
-              if (route.mode === 'edit') {
-                navigateTo(`/test-catalogue/${encodeURIComponent(route.category)}/${encodeURIComponent(route.testId)}`);
+              if (route.mode === "edit") {
+                navigateTo(
+                  `/test-catalogue/${encodeURIComponent(route.category)}/${encodeURIComponent(route.testId)}`,
+                );
               } else {
-                navigateTo(`/test-catalogue/${encodeURIComponent(route.category)}`);
+                navigateTo(
+                  `/test-catalogue/${encodeURIComponent(route.category)}`,
+                );
               }
             }}
             onSaveSuccess={(savedTest, action) => {
               fetchCategories();
-              setNotice(`Test "${savedTest.name}" has been ${action} successfully.`);
-              setTimeout(() => setNotice(''), 3000);
+              setNotice(
+                `Test "${savedTest.name}" has been ${action} successfully.`,
+              );
+              setTimeout(() => setNotice(""), 3000);
               navigateTo(
-                `/test-catalogue/${encodeURIComponent(savedTest.category || route.category)}/${encodeURIComponent(savedTest.id || savedTest._id)}`
+                `/test-catalogue/${encodeURIComponent(savedTest.category || route.category)}/${encodeURIComponent(savedTest.id || savedTest._id)}`,
               );
             }}
           />

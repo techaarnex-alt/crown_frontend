@@ -1,10 +1,11 @@
 import React from 'react';
+import InterpretationEditor from '../common/InterpretationEditor';
 
 export default function Interpretations({ templates, only, onChange, hasParameters }) {
   const update = (id, fields) => onChange(templates.map(item => item.id === id ? { ...item, ...fields } : item));
   const add = () => {
     const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.toString(16).padStart(2, '0')).join('');
-    onChange([...templates, { id, name: '', defaultResult: '', showTextRemark: true }]);
+    onChange([...templates, { id, name: '', contentFormat:'html', defaultResult: '', showTextRemark: true }]);
   };
   return <section className="catalogue-parameters-panel mt-6">
     <h3>Report Interpretations / Remarks</h3>
@@ -22,10 +23,9 @@ export default function Interpretations({ templates, only, onChange, hasParamete
         <input type="checkbox" style={{width:'auto'}} checked={item.showTextRemark}
           onChange={event => update(item.id, {showTextRemark:event.target.checked})} /> Show on report
       </label>
-      <label>Interpretation Text
-        <textarea rows={5} style={{width:'100%',resize:'vertical'}} value={item.defaultResult}
-          onChange={event => update(item.id, {defaultResult:event.target.value})} />
-      </label>
+      <div>Interpretation Text</div>
+      <InterpretationEditor value={item.defaultResult} contentFormat={item.contentFormat}
+        onChange={(defaultResult,contentFormat)=>update(item.id,{defaultResult,contentFormat})}/>
       <button type="button" className="cat-btn-secondary"
         onClick={() => onChange(templates.filter(other => other.id !== item.id))}>Remove interpretation</button>
     </div>)}

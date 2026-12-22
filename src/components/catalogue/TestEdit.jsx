@@ -257,6 +257,7 @@ export default function TestEdit({
       if (formData.interpretations.some(item => !item.name.trim())) throw new Error('Enter each interpretation heading.');
       const payload = {
         ...formData,
+        interpretations:formData.interpretations.map(item=>({...item,contentFormat:item.contentFormat ?? 'plain'})),
         name: formData.name.trim(),
         shortName: formData.shortName.trim(),
         code: formData.code.trim().toUpperCase(),

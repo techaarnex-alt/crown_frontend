@@ -4,7 +4,7 @@ const fields = [['specimenId', 'Specimen ID'], ['specimenType', 'Specimen type']
   ['collectedAt', 'Collection time'], ['method', 'Method / compatibility code']];
 
 export default function SpecimenDetails({ verified, existingId, setExistingId, context, setContext }) {
-  return <div className="grid gap-2">
+  return <div className="specimen-fields">
     {verified.length > 0 && <label>Verified specimen in this report
       <select value={existingId} onChange={(event) => setExistingId(event.target.value)}>
         <option value="">Record verified specimen details</option>
@@ -13,7 +13,7 @@ export default function SpecimenDetails({ verified, existingId, setExistingId, c
         </option>)}
       </select>
     </label>}
-    {!existingId && <div className="grid gap-2 sm:grid-cols-2">
+    {!existingId && <div className="specimen-field-grid">
       {fields.map(([key, label]) => <label key={key}>{label}
         <input type={key === 'collectedAt' ? 'datetime-local' : 'text'} value={context[key] || ''}
           onChange={(event) => setContext({ ...context, [key]: event.target.value })} />

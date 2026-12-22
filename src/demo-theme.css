@@ -149,7 +149,7 @@ fieldset { border-color: var(--border) !important; border-radius: var(--radius) 
 legend { color: var(--brand-700) !important; }
 
 /* ---------- Tables ---------- */
-.app-table th {
+.app-table > thead > tr > th {
   background: #f8fafc !important;
   color: #475569 !important;
   border-bottom: 1px solid var(--border) !important;
@@ -157,8 +157,8 @@ legend { color: var(--brand-700) !important; }
   letter-spacing: .05em;
   text-transform: uppercase;
 }
-.app-table tbody tr { transition: background .12s ease; }
-.app-table tbody tr:hover td { background: var(--brand-50) !important; }
+.app-table > tbody > tr { transition: background .12s ease; }
+.app-table > tbody > tr:hover > td { background: var(--brand-50) !important; }
 
 /* ---------- Links, tabs, chips ---------- */
 .workspace-content a { color: var(--brand-700); }

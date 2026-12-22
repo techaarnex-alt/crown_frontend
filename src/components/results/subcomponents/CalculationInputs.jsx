@@ -101,9 +101,10 @@ export default function CalculationInputs({ reportId, rows, bookedServices = [],
     finally { setSaving(false); }
   };
 
-  return <section id="calculation-specimen-details" className="grid gap-2">
-    <SpecimenStatus specimens={verified} pending={pending.length > 0} onReview={() => setOpen(true)} />
-    {open && row && <div className="grid gap-3 rounded border border-slate-200 p-3">
+  return <section id="calculation-specimen-details" className="specimen-panel">
+    <SpecimenStatus specimens={verified} pending={pending.length} open={open} onReview={() => setOpen(current => !current)} />
+    {open && row && <div id="specimen-review" className="specimen-review">
+      {pending.length === 1 && <strong>Calculation to review · {row.name}</strong>}
       {pending.length > 1 && <label>Calculation to review
         <select value={row.reportItemId} onChange={(event) => setSelection(event.target.value)}>
           {pending.map((item) => <option key={item.reportItemId} value={item.reportItemId}>{item.name}</option>)}
@@ -134,7 +135,7 @@ export default function CalculationInputs({ reportId, rows, bookedServices = [],
         </select>
       </label>}
       <button type="button" disabled={saving || busy || !version || !completeContext || !hasChanges} onClick={submit}>
-        Save verified specimen
+        {saving ? 'Saving…' : 'Save verified specimen'}
       </button>
     </div>}
     {message && <p role="status">{message}</p>}

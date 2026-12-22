@@ -1,3 +1,4 @@
+import InterpretationContent from '../common/InterpretationContent';
 import ParameterConfigPanel from './ParameterConfigPanel';
 import React, { useEffect, useState } from 'react';
 import { api } from '../../api';
@@ -354,7 +355,7 @@ export default function TestView({
         <h3>Report Interpretations / Remarks</h3>
         {test.interpretations.map(item => <article key={item.id}>
           <strong>{item.name}</strong> <small>{item.showTextRemark ? 'Shown by default' : 'Hidden by default'}</small>
-          <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{item.defaultResult}</p>
+          <InterpretationContent value={item.defaultResult} contentFormat={item.contentFormat}/>
         </article>)}
       </section>}
     </div>

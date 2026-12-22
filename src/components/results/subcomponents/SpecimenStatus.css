@@ -1,0 +1,77 @@
+.specimen-panel {
+  margin: 10px 0 14px;
+  border: 1px solid #dbe6eb;
+  border-radius: 10px;
+  color: #19334a;
+  font-size: 13px;
+  background: #f8fbfc;
+}
+.specimen-bar, .specimen-identifiers, .specimen-identifiers strong,
+.specimen-bar .secondary, .specimen-verified {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.specimen-bar {
+  justify-content: space-between;
+  padding: 8px 12px;
+  flex-wrap: wrap;
+}
+.specimen-identifiers { flex-wrap: wrap; min-width: 0; }
+.specimen-identifiers svg { color: #0f766e; }
+.specimen-identifiers span {
+  border-left: 1px solid #ccdbe2;
+  padding-left: 10px;
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+.specimen-bar button.secondary {
+  padding: 6px 10px;
+  box-shadow: none;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.specimen-bar [aria-expanded=true] svg { transform: rotate(180deg); }
+.specimen-count, .specimen-verified {
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.specimen-count { background: #fff1ce; color: #854500; }
+.specimen-verified { color: #04634e; background: #dcfce7; }
+.specimen-review, .specimen-fields, .specimen-field-grid {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.specimen-review {
+  border-top: 1px solid #dbe6eb;
+  padding: 14px;
+  background: white;
+  border-radius: 0 0 10px 10px;
+}
+.specimen-field-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); }
+.specimen-review label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+.specimen-review label:has(input[type=checkbox]) { display: flex; align-items: center; }
+.specimen-review :is(input:not([type=checkbox]), select) {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.specimen-review fieldset { min-width: 0; margin: 0; padding: 10px 12px; }
+.specimen-review > button { justify-self: end; padding: 8px 14px; font-size: 13px; }
+.specimen-panel > [role=status] { margin: 0; padding: 8px 12px; }
+@media (max-width: 560px) {
+  .specimen-bar button.secondary, .specimen-review > button { width: 100%; justify-content: center; }
+  .specimen-field-grid { grid-template-columns: 1fr; }
+}

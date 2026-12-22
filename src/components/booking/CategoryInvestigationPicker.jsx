@@ -33,7 +33,18 @@ export default function CategoryInvestigationPicker({
   const [searchQuery, setSearchQuery] = useState('');
   // Keep keystrokes instant, while avoiding a full catalogue filter on every keypress.
   const throttledSearchQuery = useThrottledValue(searchQuery, 90);
-  const scheduledSearchQuery = useDebouncedValue(throttledSearchQuery, 160);
+  const delayedQuery = useDebouncedValue(throttledSearchQuery, 160);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const scheduledSearchQuery = activeIndex >= 0 ? searchQuery : delayedQuery;
+  const activeRow = useRef(null);
+  const listId = React.useId();
+  useEffect(() => {
+    setActiveIndex(-1);
+  }, [activeCategory, searchQuery]);
+  useEffect(() => {
+    if (!isFocused) setActiveIndex(-1);
+    else activeRow.current?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex, isFocused]);
   const [selectedTests, setSelectedTests] = useState([]);
 
   const containerRef = useRef(null);
@@ -323,9 +334,9 @@ export default function CategoryInvestigationPicker({
   }, [activeCategory, activeGroup, testGroupsList, catalogue, testsLookupMap, apiCatalogueTests]);
 
   // Filter tests inside active category (or all categories) by search input
-  const filteredTests = useMemo(() => {
-    if (!scheduledSearchQuery.trim()) return activeGroupTests;
-    const q = scheduledSearchQuery.toLowerCase().trim();
+  const filterTests = (query) => {
+    if (!query.trim()) return activeGroupTests;
+    const q = query.toLowerCase().trim();
     return activeGroupTests.filter((t) =>
       t.name.toLowerCase().includes(q) ||
       (t.shortName && (t.name + ' (' + t.shortName + ')').toLowerCase().includes(q)) ||
@@ -335,7 +346,26 @@ export default function CategoryInvestigationPicker({
       const exact = test => test.shortName?.toLowerCase() === q || test.name.toLowerCase() === q;
       return Number(exact(b)) - Number(exact(a));
     });
-  }, [activeGroupTests, scheduledSearchQuery]);
+  };
+  const filteredTests = useMemo(() => filterTests(scheduledSearchQuery), [activeGroupTests, scheduledSearchQuery]);
+
+  const handleSearchKey = (event) => {
+    if (!activeCategory || event.nativeEvent.isComposing) return;
+    const { key } = event;
+    if (key === 'ArrowDown' || key === 'ArrowUp') {
+      event.preventDefault();
+      setIsFocused(true);
+      const count = searchQuery === scheduledSearchQuery ? filteredTests.length : filterTests(searchQuery).length;
+      if (!count) return;
+      setActiveIndex(i => key === 'ArrowDown' ? (i + 1) % count : i <= 0 ? count - 1 : i - 1);
+    } else if (isFocused && key === 'Enter') {
+      event.preventDefault();
+      if (filteredTests[activeIndex]) handleToggleTest(filteredTests[activeIndex]);
+    } else if (isFocused && key === 'Escape') {
+      event.preventDefault();
+      setIsFocused(false);
+    }
+  };
 
   // Click on category button: selects the group, does NOT open dropdown yet
   const handleCategoryClick = (groupName) => {
@@ -571,6 +601,11 @@ export default function CategoryInvestigationPicker({
           {/* Search / focus input */}
           <input
             ref={inputRef}
+            role="combobox"
+            aria-expanded={Boolean(isFocused && activeCategory)}
+            aria-controls={isFocused && activeCategory ? listId : undefined}
+            aria-activedescendant={isFocused && filteredTests[activeIndex] ? listId + '-' + activeIndex : undefined}
+            onKeyDown={handleSearchKey}
             type="text"
             className="lab-investigations-search-input"
             placeholder={
@@ -630,9 +665,10 @@ export default function CategoryInvestigationPicker({
               </div>
             </div>
 
-            <div className="dropdown-items-scroll">
+            <div className="dropdown-items-scroll" id={listId} role="listbox" aria-multiselectable="true"
+              onMouseMove={() => activeIndex >= 0 && setActiveIndex(-1)}>
               {filteredTests.length > 0 ? (
-                filteredTests.map((test) => {
+                filteredTests.map((test, index) => {
                   const isSelected = selectedTests.some(
                     (t) => t.name.toLowerCase() === test.name.toLowerCase()
                   );
@@ -640,7 +676,11 @@ export default function CategoryInvestigationPicker({
                   return (
                     <div
                       key={`${test.category || ''}-${test.id || test.name}`}
-                      className={`dropdown-test-item ${isSelected ? 'is-selected' : ''}`}
+                      id={listId + '-' + index}
+                      role="option"
+                      aria-selected={isSelected}
+                      ref={index === activeIndex ? activeRow : null}
+                      className={`dropdown-test-item ${isSelected ? 'is-selected' : ''} ${index === activeIndex ? 'is-active' : ''}`}
                       onMouseDown={(e) => {
                         e.preventDefault(); // prevent input blur before selection
                         handleToggleTest(test);

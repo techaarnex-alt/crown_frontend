@@ -3,7 +3,8 @@ export const isInterpretation = row => row?.parameterType === 'interpretation';
 export function interpretationText(row) {
   const meaningful = text => typeof text === 'string' && text.trim() &&
     !/^(?:null|undefined|pending|not entered|-)$/i.test(text.trim());
-  const lines = [row.value, row.remark].filter(meaningful);
+  const value = row.contentFormat === 'html' && !String(row.value ?? '').replace(/<[^>]*>|&nbsp;|&#160;|[\s\u200b-\u200d\ufeff]/gi,'') ? '' : row.value;
+  const lines = [value, row.remark].filter(meaningful);
   if (lines.length === 2 && lines[0].trim() === lines[1].trim()) lines.pop();
   return lines.join('\n');
 }
@@ -13,7 +14,7 @@ export function visibleInterpretation(row) {
 }
 
 export function interpretationFields(row) {
-  return isInterpretation(row) ? { showTextRemark: row.showTextRemark === true, reviewed: row.reviewed === true } : {};
+  return isInterpretation(row) ? { contentFormat:row.contentFormat ?? 'plain', showTextRemark: row.showTextRemark === true, reviewed: row.reviewed === true } : {};
 }
 
 // Keep the order of ordinary results and append each booking's notes at its last row.

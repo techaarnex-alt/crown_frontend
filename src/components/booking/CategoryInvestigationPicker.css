@@ -361,7 +361,8 @@
   border-bottom: none;
 }
 
-.dropdown-test-item:hover {
+.dropdown-items-scroll:not(:has(.is-active)) .dropdown-test-item:hover,
+.dropdown-test-item.is-active {
   background-color: #14b8a6;
   color: #ffffff;
 }
@@ -372,7 +373,8 @@
   font-weight: 700;
 }
 
-.dropdown-test-item.is-selected:hover {
+.dropdown-items-scroll:not(:has(.is-active)) .dropdown-test-item.is-selected:hover,
+.dropdown-test-item.is-selected.is-active {
   background-color: #0d9488;
   color: #ffffff;
 }
@@ -396,7 +398,8 @@
   transition: all 0.1s ease;
 }
 
-.dropdown-test-item:hover .test-item-category-tag {
+.dropdown-items-scroll:not(:has(.is-active)) .dropdown-test-item:hover .test-item-category-tag,
+.dropdown-test-item.is-active .test-item-category-tag {
   background: rgba(255, 255, 255, 0.25);
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.4);
@@ -408,7 +411,8 @@
   border-color: #99f6e4;
 }
 
-.dropdown-test-item.is-selected:hover .test-item-category-tag {
+.dropdown-items-scroll:not(:has(.is-active)) .dropdown-test-item.is-selected:hover .test-item-category-tag,
+.dropdown-test-item.is-selected.is-active .test-item-category-tag {
   background: rgba(255, 255, 255, 0.3);
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.5);

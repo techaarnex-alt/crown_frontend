@@ -39,12 +39,12 @@
   border-collapse: collapse;
 }
 
-.edit-report-table th {
+.edit-report-table > thead > tr > th {
   padding: 9px 10px;
   font-size: 11px;
 }
 
-.edit-report-table td {
+.edit-report-table > tbody > tr > td {
   padding: 8px 10px;
   vertical-align: middle;
 }

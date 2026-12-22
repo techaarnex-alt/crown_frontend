@@ -1,12 +1,13 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { normalizeReportItems } from '../../utils/reportRows';
 import { api } from '../../api';
 import { useApp } from '../../context/AppContext';
 import ReportDocument from './ReportDocument';
 
 export default function ReportPreview() {
   const {
-    selected,
-    selectedPatient,
+    selected: current,
+    selectedPatient: currentPatient,
     labProfile,
     reportPrintMode,
     reportPrintOption,
@@ -15,22 +16,37 @@ export default function ReportPreview() {
     reportPdfMode,
     isGeneratingReportPdf,
     shareReportPdf,
-    syncSavedReport,
     testGroups,
     setView,
   } = useApp();
 
+  const id = current?.backendId;
+  const [snapshot, setSnapshot] = useState(null);
   useEffect(() => {
-    const id = selected?.backendId;
     if (!id) return;
     const controller = new AbortController();
     api.getReport(id, controller.signal).then((fresh) => {
-      if (!controller.signal.aborted && fresh?._id) {
-        syncSavedReport?.(id, fresh);
-      }
-    }).catch(() => {});
+      if (controller.signal.aborted) return;
+      if (String(fresh?._id) !== String(id) || !Array.isArray(fresh.items)) throw new Error('Invalid report');
+      setSnapshot({id, report: {
+        ...fresh, backendId:id, number:fresh.reportNumber, tests:normalizeReportItems(fresh.items)
+      }});
+    }).catch(() => {
+      if (!controller.signal.aborted) setSnapshot({id, error:true});
+    });
     return () => controller.abort();
-  }, [selected?.backendId]);
+  }, [id]);
+
+  if (id && snapshot?.id !== id) return <p role="status">Loading report…</p>;
+  if (id && snapshot.error) return <div role="alert">Unable to load the saved report.
+    <button onClick={() => setView('reports')}>Back to reports</button>
+  </div>;
+  const selected = id ? snapshot.report : current;
+  const savedPatient = selected?.patientSnapshot;
+  const selectedPatient = savedPatient ? {
+    ...savedPatient, id:savedPatient.patientNumber || selected.patientId,
+    reference:selected.doctorSnapshot?.name || savedPatient.reference,
+  } : currentPatient;
 
   if (!selected || !selectedPatient) {
     return (
@@ -59,6 +75,7 @@ export default function ReportPreview() {
           <div className="report-print-control">
             <select
               aria-label="Letterhead print option"
+              disabled={isGeneratingReportPdf || reportPrintMode !== null}
               value={reportPrintOption}
               onChange={(event) => setReportPrintOption(event.target.value)}
             >

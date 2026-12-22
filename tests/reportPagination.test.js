@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planReportPages, splitReportPage } from '../src/utils/reportPagination.js';
+import { planReportPages } from '../src/utils/reportPagination.js';
 import { normalizeReportItems } from '../src/utils/reportRows.js';
 
 const profiles = [['CBC',16], ['LFT',10], ['KFT',9], ['Lipid Profile',6]];
@@ -21,8 +21,8 @@ const fixture = (indices) => {
 };
 
 for (const [indices, expected] of [
-  [[0],[15,1]], [[1],[10]], [[2],[9]], [[3],[6]],
-  [[0,1],[15,1,10]], [[1,2],[10,9]], [[0,1,2],[15,1,10,9]], [[0,1,2,3],[15,1,10,9,6]],
+  [[0],[16]], [[1],[10]], [[2],[9]], [[3],[6]],
+  [[0,1],[16,10]], [[1,2],[10,9]], [[0,1,2],[16,10,9]], [[0,1,2,3],[16,10,9,6]],
 ]) {
   test('booked profiles '+indices.join('+')+' use snapshot membership and parameter order', () => {
     const report = fixture(indices);
@@ -49,31 +49,11 @@ test('identical titles stay separate and custom order stays inside each service'
   assert.notEqual(pages[0].sectionIndex,pages[1].sectionIndex);
 });
 
-test('larger services use at most fifteen standard rows per sheet', () => {
-  for (const [count, expected] of [[11, [11]], [15, [15]], [16, [15, 1]], [20, [15, 5]], [31, [15, 15, 1]]]) {
-    const service = { serviceId: 's', name: 'Investigation' };
-    const tests = Array.from({ length: count }, (_, i) => ({ reportItemId: String(i), bookedServiceId: 's', displayOrder: i }));
-    assert.deepEqual(planReportPages({ bookedServices: [service], tests }).map((page) => page.rows.length), expected);
+test('each investigation starts on its own sheet with whole results', () => {
+  const sections = planReportPages(fixture([0,1,2,3]));
+  for (const section of sections) {
+    assert.ok(section.rows.every(e=>!e.continuation && e.row.bookedServiceId === 'service-'+section.sectionIndex));
   }
-});
-
-test('measured overflow joins the next sheet of the same service in order', () => {
-  const report = fixture([0, 1, 2, 3]);
-  const original = planReportPages(report);
-  const pages = splitReportPage(original, 0);
-  assert.deepEqual(pages.map((page) => page.rows.length), [14, 2, 10, 9, 6]);
-  assert.deepEqual(pages.flatMap((page) => page.rows), original.flatMap((page) => page.rows));
-});
-
-test('overflow passes through full continuation sheets without entering another service', () => {
-  const pages = [[15, 0], [15, 0], [5, 0], [9, 1]].map(([size, sectionIndex], index) => ({
-    sectionIndex,
-    rows: Array.from({ length: size }, (_, row) => index * 15 + row),
-  }));
-  const reflowed = splitReportPage(pages, 0);
-  assert.deepEqual(reflowed.map((page) => page.rows.length), [14, 15, 6, 9]);
-  assert.deepEqual(reflowed.flatMap((page) => page.rows), pages.flatMap((page) => page.rows));
-  assert.equal(reflowed.at(-1), pages.at(-1));
 });
 
 test('legacy membership requires unique snapshot evidence; unresolved rows remain visible', () => {
@@ -86,14 +66,11 @@ test('legacy membership requires unique snapshot evidence; unresolved rows remai
   assert.equal(pages[1].title,'Investigation');
 });
 
-test('single row and oversized narrative keep one original identity and all text', () => {
-  const raw = { _id: 'row', testNameSnapshot: 'Narrative', testType: 'document', value: 'word '.repeat(200), remark: 'Review' };
-  const [row] = normalizeReportItems([raw]);
-  const initial = planReportPages({ tests: [row] });
-  const split = splitReportPage(initial,0);
-  assert.equal(split[0].rows[0].row.resultDisplay + split[1].rows[0].row.resultDisplay, raw.value);
-  assert.equal(split.flatMap((page) => page.rows).filter((entry) => !entry.continuation).length, 1);
-  assert.equal(split[0].rows[0].row.remark,'Review');
+test('document values and remarks enter measurement intact', () => {
+  const raw = { _id:'row', testType:'document', value:'word '.repeat(200), remark:'Review' };
+  const [page] = planReportPages({tests:normalizeReportItems([raw])});
+  assert.equal(page.rows[0].row.value,raw.value);
+  assert.equal(page.rows[0].row.remark,raw.remark);
 });
 
 test('response merge preserves all distinct snapshot identifiers and updates by report item ID only', () => {
@@ -112,5 +89,5 @@ test('publication precedes pagination, preserves zero and omits empty booked sec
   assert.deepEqual(pages.map(p => p.title), ['CBC','LFT']);
   assert.deepEqual(pages.flatMap(p => p.rows.map(r => r.row.value)), ['0','15','4']);
   assert.equal(report.tests.length, 35);
-  assert.equal(planReportPages({ ...report, isPartial:false, finalResultIds:undefined }).length,4);
+  assert.equal(planReportPages({ ...report, isPartial:false, finalResultIds:undefined }).length,3);
 });

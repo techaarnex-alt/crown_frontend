@@ -3,14 +3,15 @@ import {
   interpretationText,
 } from "../../utils/interpretations";
 import React, {
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { patientName, date } from "../../utils/helpers";
-import { planReportPages, splitReportPage } from "../../utils/reportPagination";
+import { paginateReport, planReportPages } from "../../utils/reportPagination";
+import InterpretationContent from "../common/InterpretationContent";
+import { richDocument } from "../../utils/interpretationPagination";
 import { headingsAt } from "../../utils/reportHeadings";
 import {
   isAbnormalResult,
@@ -80,7 +81,7 @@ function formatReportPatientName(patient) {
 function resultFlagLabel(value, range, abnormal, patient) {
   if (!abnormal) return "";
   const flag = getResultFlag(value, range, true, patient?.gender);
-  return flag === "H" || flag === "L" ? "" : "Abnormal";
+  return flag === "H" ? "High" : flag === "L" ? "Low" : "Abnormal";
 }
 
 function reportMethod(test) {
@@ -108,65 +109,50 @@ export default function ReportDocument({
   pdfExport = false,
 }) {
   const stackRef = useRef(null);
-  // Letterhead mode is decorative only: both print formats reserve the same
-  // report area, so changing it must not repaginate the same parameters.
   const initial = useMemo(
     () => planReportPages(report || {}, testGroups),
-    [report, testGroups, patient?.gender, patient?.age, patient?.ageUnit],
+    [report, testGroups, patient?.name, patient?.id, patient?.reference, patient?.gender,
+      patient?.age, patient?.ageUnit, withoutLetterhead],
   );
   const [layout, setLayout] = useState(null);
   const measured = layout?.initial === initial ? layout : null;
   const pages = measured?.pages || initial;
 
-  useEffect(() => {
-    let mounted = true;
-    document.fonts?.ready.then(() => {
-      if (mounted) setLayout(null);
-    });
-    const reflow = () => setLayout(null);
-    window.addEventListener("resize", reflow);
-    return () => {
-      mounted = false;
-      window.removeEventListener("resize", reflow);
-    };
-  }, [initial]);
-
   useLayoutEffect(() => {
-    if (!stackRef.current || measured?.ready) return;
-    const sheets = Array.from(
-      stackRef.current.querySelectorAll(".report-paper"),
-    );
-    const overflowingPages = sheets.flatMap((sheet, index) => {
-      const table =
-        sheet.querySelector(".crown-specimen") ||
-        sheet.querySelector(".report-table");
-      const end = sheet.querySelector(".report-end");
-      const signature = sheet.querySelector(".signature");
-      const footerTop = Math.min(
-        signature.getBoundingClientRect().top,
-        end?.getBoundingClientRect().top ?? Infinity,
-      );
-      return table.getBoundingClientRect().bottom > footerTop - 4
-        ? [index]
-        : [];
-    });
-    if (!overflowingPages.length) {
-      setLayout({ initial, pages, ready: true });
-      return;
-    }
-    const next = overflowingPages.reduceRight(
-      (plan, index) => splitReportPage(plan, index),
-      pages,
-    );
-    if (next === pages) {
-      setLayout({ initial, pages, ready: true, overflow: true });
-      return;
-    }
-    const frame = requestAnimationFrame(() =>
-      setLayout({ initial, pages: next }),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [initial, measured, pages]);
+    const stack = stackRef.current;
+    if (!stack || measured) return;
+    let cancelled = false;
+    let observer;
+    let frame;
+    const measure = () => {
+      if (cancelled || !stack.isConnected) return;
+      const paper = stack.querySelector(".report-paper");
+      if (!paper?.offsetWidth || !paper.offsetHeight || !paper.getBoundingClientRect().width) {
+        observer ??= new ResizeObserver(() => {
+          if (paper?.offsetWidth && paper.offsetHeight) {
+            observer.disconnect();
+            frame = requestAnimationFrame(measure);
+          }
+        });
+        observer.observe(paper);
+        return;
+      }
+      const result = paginateReport(stack, initial);
+      setLayout({initial, pages:result || initial, overflow:!result});
+    };
+    // Force style resolution before requesting the font readiness promise.
+    stack.getBoundingClientRect();
+    Promise.allSettled([document.fonts?.ready, ...Array.from(stack.querySelectorAll("img"), img => img.decode())])
+      .then(() => {
+        if (!cancelled) frame = requestAnimationFrame(measure);
+      });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, [initial, measured]);
+
 
   if (!report || !patient) return null;
 
@@ -184,11 +170,12 @@ export default function ReportDocument({
       data-pagination-state={
         measured?.overflow
           ? "overflow"
-          : measured?.ready
+          : measured
             ? "ready"
             : "measuring"
       }
-      className={`report-stack crown-report ${withoutLetterhead ? "without-letterhead" : ""} ${pdfExport ? "pdf-export" : ""}`}
+      aria-busy={!measured}
+      className={`report-stack crown-report ${!measured ? "report-measurement" : ""} ${withoutLetterhead ? "without-letterhead" : ""} ${pdfExport ? "pdf-export" : ""}`}
     >
       {pages.map((chunk, index) => {
         const last = index === pages.length - 1;
@@ -196,9 +183,8 @@ export default function ReportDocument({
           index > 0 && pages[index - 1].sectionIndex === chunk.sectionIndex;
         const isTestStart = !continued;
         const department = String(chunk.department || "").trim();
-        const notesOnly =
-          chunk.rows.length > 0 &&
-          chunk.rows.every((entry) => isInterpretation(entry.row));
+        const notesOnly = chunk.rows.length > 0 &&
+          chunk.rows.every(entry => isInterpretation(entry.row));
         return (
           <article
             key={index}
@@ -231,7 +217,7 @@ export default function ReportDocument({
               </span>
             </address>
             <div className="report-content">
-              {isTestStart ? (
+              {(!measured || isTestStart) && (
                 <section className="crown-patient-block">
                   <div className="crown-patient-col">
                     <p>
@@ -296,7 +282,8 @@ export default function ReportDocument({
                     <ReportBarcode reportNumber={report.number} />
                   </div>
                 </section>
-              ) : (
+              )}
+              {((!measured && chunk.rows.length > 0) || !isTestStart) && (
                 <div className="continuation-title">
                   <b>
                     {report.isPartial && "PARTIAL REPORT | "}Reg No :{" "}
@@ -308,33 +295,32 @@ export default function ReportDocument({
                   </b>
                 </div>
               )}
-              {department && (
+              {department && !chunk.widalResult && (
                 <div className="report-department-heading">
                   {department.toUpperCase()}
                 </div>
               )}
               {chunk.widalResult ? (
-                <WidalReportSection result={chunk.widalResult} />
+                <WidalReportSection
+                  department={department}
+                  result={chunk.widalResult}
+                />
               ) : (
                 <>
-                  <table className="report-table crown-table">
-                    <thead>
-                      <tr>
-                        {notesOnly ? (
-                          <>
-                            <th>Parameter</th>
-                            <th colSpan={3}>Remark</th>
-                          </>
-                        ) : (
-                          <>
-                            <th>Tests</th>
-                            <th>Results</th>
-                            <th>Biological Reference Range</th>
-                            <th>Units</th>
-                          </>
-                        )}
-                      </tr>
-                    </thead>
+                  <table
+                    className={`report-table crown-table${notesOnly ? " notes-only-table" : " with-flags"}`}
+                  >
+                    {!notesOnly && (
+                      <thead>
+                        <tr>
+                          <th>Tests</th>
+                          <th>Results</th>
+                          <th>Units</th>
+                          <th>Biological Reference Range</th>
+                          <th>Flag</th>
+                        </tr>
+                      </thead>
+                    )}
                     <tbody>
                       {chunk.rows.map(
                         (
@@ -342,51 +328,92 @@ export default function ReportDocument({
                           rowIndex,
                         ) => {
                           const headings = headingsAt(chunk.rows, rowIndex);
-                          if (isInterpretation(test))
+                          if (isInterpretation(test)) {
+                            const hasPrecedingObservation =
+                              rowIndex > 0 &&
+                              !isInterpretation(chunk.rows[rowIndex - 1].row);
+                            const fullHtmlValue =
+                              test.contentFormat === "html"
+                                ? richDocument(test)
+                                : "";
+                            const htmlValue =
+                              test.contentFormat === "html"
+                                ? (fragment ?? fullHtmlValue)
+                                : "";
+                            const startsWithMatchingHeading =
+                              !continuation &&
+                              test.contentFormat === "html" &&
+                              Boolean(test.name?.trim()) &&
+                              (() => {
+                                const match = fullHtmlValue
+                                  .trim()
+                                  .match(
+                                    /^<(?:h[1-6]|p|div)\b[^>]*>\s*(?:<(?:strong|b)\b[^>]*>)?([^<]+)(?:<\/(?:strong|b)>)?\s*<\/(?:h[1-6]|p|div)>/i,
+                                  );
+                                return (
+                                  match &&
+                                  match[1].trim().toLowerCase() ===
+                                    test.name.trim().toLowerCase()
+                                );
+                              })();
+                            const hasInlineHeading =
+                              !continuation &&
+                              test.contentFormat === "html" &&
+                              test.name?.trim().toLowerCase() ===
+                                "interpretation" &&
+                              /<(?:h[1-6]|p|div)\b[^>]*>\s*(?:<(?:strong|b)\b[^>]*>)?\s*interpretation\s*(?:<\/(?:strong|b)>)?\s*<\/(?:h[1-6]|p|div)>/i.test(
+                                fullHtmlValue,
+                              );
+                            const showHeading =
+                              Boolean(test.name?.trim()) &&
+                              (continuation ||
+                                (!startsWithMatchingHeading &&
+                                  !hasInlineHeading));
                             return (
                               <React.Fragment key={key}>
                                 {headings.map((heading, depth) => (
                                   <tr className="crown-panel-row" key={depth}>
-                                    <td colSpan={4}>{heading}</td>
+                                    <td colSpan={notesOnly ? 1 : 5}>
+                                      {heading}
+                                    </td>
                                   </tr>
                                 ))}
                                 <tr
-                                  className="report-interpretation"
+                                  data-layout-row=""
+                                  className={`report-interpretation${hasPrecedingObservation ? " report-interpretation-start" : ""}`}
                                   data-report-item-id={
                                     continuation ? undefined : test.reportItemId
                                   }
                                 >
                                   <td
-                                    style={{
-                                      verticalAlign: "top",
-                                      overflowWrap: "anywhere",
-                                    }}
+                                    colSpan={notesOnly ? 1 : 5}
+                                    className="report-interpretation-cell"
                                   >
-                                    <strong>
-                                      {test.name}
-                                      {continuation && " (Continued)"}
-                                    </strong>
-                                  </td>
-                                  <td
-                                    colSpan={3}
-                                    style={{
-                                      verticalAlign: "top",
-                                      textAlign: "left",
-                                    }}
-                                  >
-                                    <div
-                                      style={{
-                                        whiteSpace: "pre-wrap",
-                                        overflowWrap: "anywhere",
-                                        lineHeight: 1.35,
-                                      }}
-                                    >
-                                      {fragment ?? interpretationText(test)}
+                                    <div className="report-interpretation-block">
+                                      {showHeading && (
+                                        <div className="report-interpretation-heading">
+                                          <strong>
+                                            {test.name}
+                                            {continuation && " (Continued)"}
+                                          </strong>
+                                        </div>
+                                      )}
+                                      {test.contentFormat === "html" ? (
+                                        <InterpretationContent
+                                          contentFormat="html"
+                                          value={htmlValue}
+                                        />
+                                      ) : (
+                                        <div className="report-interpretation-plain">
+                                          {fragment ?? interpretationText(test)}
+                                        </div>
+                                      )}
                                     </div>
                                   </td>
                                 </tr>
                               </React.Fragment>
                             );
+                          }
                           const rawDisplay = test.resultDisplay;
                           const hasDisplay =
                             rawDisplay !== undefined &&
@@ -408,14 +435,15 @@ export default function ReportDocument({
                             ? ""
                             : resolveReferenceRange(test, { patient, report })
                                 .range;
-                          const flag = continuation
-                            ? ""
-                            : resultFlagLabel(
-                                observed,
-                                referenceRange,
-                                abnormal,
-                                patient,
-                              );
+                          const flag =
+                            continuation || !hasObserved
+                              ? ""
+                              : resultFlagLabel(
+                                  test.value || observed,
+                                  referenceRange,
+                                  abnormal,
+                                  patient,
+                                );
                           const method = continuation ? "" : reportMethod(test);
                           const narrative =
                             test.testType === "document" ||
@@ -426,10 +454,11 @@ export default function ReportDocument({
                             <React.Fragment key={key}>
                               {headings.map((heading, depth) => (
                                 <tr className="crown-panel-row" key={depth}>
-                                  <td colSpan={4}>{heading}</td>
+                                  <td colSpan={5}>{heading}</td>
                                 </tr>
                               ))}
                               <tr
+                                data-layout-row=""
                                 data-report-item-id={
                                   continuation ? undefined : test.reportItemId
                                 }
@@ -463,17 +492,20 @@ export default function ReportDocument({
                                     )}
                                   </span>
                                 </td>
+                                <td>{continuation ? "" : test.unit}</td>
+
                                 <td>
-                                  {flag && <b className="crown-flag">{flag}</b>}
                                   <span className="crown-range">
                                     {referenceRange}
                                   </span>
                                 </td>
-                                <td>{continuation ? "" : test.unit}</td>
+                                <td>
+                                  {flag && <b className="crown-flag">{flag}</b>}
+                                </td>
                               </tr>
                               {((narrative && hasObserved) || test.remark) && (
                                 <tr className="report-narrative-row">
-                                  <td colSpan="4">
+                                  <td colSpan={5}>
                                     {narrative && hasObserved && (
                                       <div>{observed}</div>
                                     )}
@@ -491,23 +523,19 @@ export default function ReportDocument({
                       )}
                     </tbody>
                   </table>
-                  {specimen &&
+                  {/* {specimen &&
                     (!pages[index + 1] ||
                       pages[index + 1].sectionIndex !== chunk.sectionIndex) && (
                       <div className="crown-specimen">
                         <b>Specimen:</b>
                         <span>{String(specimen).toUpperCase()}</span>
                       </div>
-                    )}
+                    )} */}
                 </>
               )}
               {last && (
                 <div className="report-end">
                   <b>**End Of Report**</b>
-                  <span>
-                    This report is not subject to use for any medico-legal
-                    purposes
-                  </span>
                 </div>
               )}
               <footer className="signature crown-signature">

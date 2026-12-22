@@ -17,6 +17,7 @@ export function normalizeReportItem(item, previous = {}) {
     parentPanelName: item.parentPanelName ?? previous.parentPanelName,
     displayOrder: item.displayOrder ?? previous.displayOrder,
     parameterType: item.parameterType ?? previous.parameterType,
+    contentFormat: item.contentFormat ?? previous.contentFormat ?? 'plain',
     interpretationOrder: item.interpretationOrder ?? previous.interpretationOrder,
     showTextRemark: item.showTextRemark ?? previous.showTextRemark,
     needsReview: item.needsReview ?? previous.needsReview,

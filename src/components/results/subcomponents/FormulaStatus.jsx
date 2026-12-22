@@ -12,10 +12,15 @@ export default function FormulaStatus({ test, calculation, onReviewSpecimen }) {
     calculation.message.startsWith('Incompatible specimen') ||
     calculation.status === 'AMBIGUOUS_INPUT';
 
-  return <div className="mt-1 text-xs">
-    <p>{missingSpecimen ? 'Verified specimen details are required to calculate this result.' : calculation.message}</p>
-    {needsSpecimenReview && (
-      <button type="button" className="underline" onClick={onReviewSpecimen}>Review specimen details</button>
-    )}
+  if (!needsSpecimenReview) return <div className="mt-1 text-xs"><p>{calculation.message}</p></div>;
+
+  return <div className="formula-review-actions">
+    <button type="button" className="secondary small" aria-label="Review specimen details" onClick={onReviewSpecimen}>
+      Review specimen
+    </button>
+    <details>
+      <summary>Details</summary>
+      <p>{missingSpecimen ? 'Verified specimen details are required to calculate this result.' : calculation.message}</p>
+    </details>
   </div>;
 }

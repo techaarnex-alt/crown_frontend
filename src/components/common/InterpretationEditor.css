@@ -1,0 +1,38 @@
+.lis-editor{width:100%;min-width:0;max-width:100%;contain:inline-size;background:white;color:#1e293b;border:1px solid #b9cadb;border-radius:8px;text-align:left;white-space:normal;font:14px/1.45 Arial,sans-serif;margin:6px 0}
+.lis-editor:focus-within{border-color:#0d9488;box-shadow:0 0 0 2px #ccfbf1}
+.lis-editor.lis-full{position:fixed;inset:0;z-index:100000;width:100vw;height:100dvh;margin:0;display:flex;flex-direction:column;overflow:auto}
+.lis-tools,.lis-cell-tools{display:flex;align-items:center;flex-wrap:wrap;gap:3px;background:#f1f5f9;padding:5px;border-bottom:1px solid #dbe5ee}
+.lis-cell-tools{flex-basis:100%;background:#e4f7f5}
+.lis-editor .lis-tools :is(button,select,label,input){display:inline-flex;align-items:center;justify-content:center;gap:2px;line-height:1.2;background:white;color:#18334b;border:1px solid #d8e2ed;box-shadow:none;min-width:0;max-width:100%;width:auto;height:29px;padding:3px 6px;margin:0;border-radius:4px;font:500 12px Arial,sans-serif;text-transform:none;cursor:pointer}
+.lis-editor .lis-tools input[type=color]{width:23px;padding:1px;height:21px}
+.lis-editor .lis-tools button:is(:hover,[aria-pressed=true]){color:white;background:#0f766e}
+.lis-editor .tiptap{padding:12px;outline:none;min-height:150px;max-height:48vh;overflow:auto;white-space:pre-wrap}
+.lis-full .interpretation-content,.lis-full .tiptap{flex:1;max-height:none}
+.lis-editor small{display:block;padding:4px 12px;color:#546477;text-align:right}
+.lis-editor dialog{width:min(700px,94vw);margin:auto;padding:18px;border-radius:10px}
+.lis-editor dialog textarea{width:100%;font:14px/1.4 monospace}
+.interpretation-content{overflow-wrap:anywhere;text-align:left;white-space:normal;line-height:1.4}
+.interpretation-content :is(p,h1,h2,h3,h4,h5,h6,ul,ol,blockquote){margin:0 0 .35em;color:inherit;line-height:inherit;font-size:inherit;white-space:normal}
+.interpretation-content :is(h1,h2,h3,h4,h5,h6){font-weight:bold}
+.interpretation-content h1{font-size:1.6em}.interpretation-content h2{font-size:1.4em}.interpretation-content h3{font-size:1.2em}
+.interpretation-content ul,.interpretation-content ol{padding-left:1.6em;list-style:disc}
+.interpretation-content ol{list-style:decimal}
+.interpretation-content a{color:#075985;text-decoration:underline}
+.interpretation-content table{border-collapse:collapse;table-layout:fixed;width:100%;margin:6px 0}
+.interpretation-content table :is(th,td){position:relative;border:1px solid #cbd5e1;padding:6px 9px;vertical-align:top;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.interpretation-content th{background:#f8fafc;font-weight:bold}
+.lis-editor .selectedCell{background:#bdebe6!important}
+.lis-editor .column-resize-handle{position:absolute;right:-2px;top:0;bottom:0;width:4px;background:#0d9488;pointer-events:none}
+.lis-editor .resize-cursor{cursor:col-resize}
+.lis-editor .tableWrapper{overflow-x:auto}
+.lis-editor .interpretation-content .tiptap table tr :is(th,td){
+  text-transform:none;letter-spacing:normal;width:auto;min-width:0;
+  border:1px solid #cbd5e1;color:inherit;font-size:inherit;
+}
+.lis-master{padding:14px;margin:12px 0;background:white;border:1px solid #d8e2ed;border-radius:10px}
+.lis-master select,.lis-master input[type=search]{width:100%;margin:6px 0}
+.lis-master select{height:auto}
+.lis-note{white-space:normal!important;text-align:left!important}
+.lis-note label{margin:6px 10px 6px 0;display:inline-flex;align-items:center;gap:6px}
+.lis-note input[type=checkbox]{width:auto}
+.lis-note button.secondary{margin:5px}

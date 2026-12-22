@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planReportPages, splitReportPage } from '../src/utils/reportPagination.js';
+import { planReportPages } from '../src/utils/reportPagination.js';
 import { headingsAt } from '../src/utils/reportHeadings.js';
 
 const cbc = 'COMPLETE BLOOD COUNT';
@@ -23,7 +23,7 @@ for (const [parent,count] of [[full,47],[legacy,15]]) {
     const pages = planReportPages(report(tests,parent));
     assert.deepEqual(labels(pages),[cbc,dlc]);
     assert.deepEqual(results(pages),original);
-    assert.deepEqual(pages.map(p=>p.rows.length), count===47?[15,15,15,2]:[15]);
+    assert.deepEqual(pages.map(p=>p.rows.length), [count]);
   });
 }
 
@@ -77,12 +77,12 @@ test('unknown, conflicting and unresolved booking metadata leaves results intact
 test('measured reflow moves heading with first member and recalculates boundaries',()=>{
   const tests=Array.from({length:19},(_,i)=>row(ids[i-14],i));
   const pages=planReportPages(report(tests));
-  assert.deepEqual(labels(pages),[cbc,dlc,dlc]);
-  const next=splitReportPage(pages,0);
+  assert.deepEqual(labels(pages),[cbc,dlc]);
+  const next=[{rows:pages[0].rows.slice(0,14)}, {rows:pages[0].rows.slice(14)}];
   assert.deepEqual(labels(next),[cbc,dlc]);
   assert.deepEqual(headingsAt(next[1].rows,0),[dlc]);
   assert.deepEqual(results(next),tests);
-  const narrative=splitReportPage(planReportPages(report([{...row(ids[0],0),remark:'Long remark'}])),0);
+  const narrative=planReportPages(report([{...row(ids[0],0),remark:'Long remark'}]));
   assert.deepEqual(labels(narrative),[cbc,dlc]);
 });
 
