@@ -1,12 +1,13 @@
-import React from 'react';
-import { useApp } from '../../context/AppContext';
-import { CellCitedMark, NavIcon } from './Icons';
-import HamburgerIcon from './HamburgerIcon';
-import { LuPlus } from 'react-icons/lu';
-import './Sidebar.css';
+import React from "react";
+import { useApp } from "../../context/AppContext";
+import { CellCitedMark, NavIcon } from "./Icons";
+import HamburgerIcon from "./HamburgerIcon";
+import { LuPlus } from "react-icons/lu";
+import "./Sidebar.css";
 
 export default function Sidebar() {
-  const { view, setView, handleLogout, sidebarCollapsed, toggleSidebar } = useApp();
+  const { view, setView, handleLogout, sidebarCollapsed, toggleSidebar } =
+    useApp();
 
   const isExpanded = !sidebarCollapsed;
 
@@ -16,32 +17,37 @@ export default function Sidebar() {
   };
 
   const navItems = [
-    { key: 'dashboard', label: 'Dashboard' },
-    { key: 'patients', label: 'Patients & Registration' },
-    { key: 'newreport', label: 'Test Booking' },
-    { key: 'billing', label: 'Billing & Invoicing' },
-    { key: 'results', label: 'Result Entry' },
-    { key: 'reports', label: 'Reports & Delivery' },
-    // { key: 'doctors', label: 'Referring Doctors' },
-    { key: 'tests', label: 'Test Catalogue' },
-    { key: 'business', label: 'Business Reports' },
-    { key: 'profile', label: 'Laboratory Profile' },
-    { key: 'setting', label: 'System Settings' },
+    { key: "dashboard", label: "Dashboard" },
+    { key: "patients", label: "Patients & Registration" },
+    { key: "newreport", label: "Test Booking" },
+    { key: "billing", label: "Billing & Invoicing" },
+    { key: "results", label: "Result Entry" },
+    { key: "reports", label: "Reports & Delivery" },
+    { key: "doctors", label: "Referring Doctors" },
+    { key: "tests", label: "Test Catalogue" },
+    { key: "business", label: "Business Reports" },
+    { key: "profile", label: "Laboratory Profile" },
+    { key: "setting", label: "System Settings" },
     // { key: 'logout', label: 'Log out' },
   ];
 
   const handleNavClick = (key) => {
-    const path = key === 'tests' ? '/test-catalogue' : (key === 'dashboard' ? '/' : `/${key}`);
-    window.history.pushState({}, '', path);
+    const path =
+      key === "tests"
+        ? "/test-catalogue"
+        : key === "dashboard"
+          ? "/"
+          : `/${key}`;
+    window.history.pushState({}, "", path);
     setView(key);
   };
 
   return (
     <div
-      className={`sidebar-track ${sidebarCollapsed ? 'is-collapsed' : 'is-expanded'}`}
+      className={`sidebar-track ${sidebarCollapsed ? "is-collapsed" : "is-expanded"}`}
     >
       <aside
-        className={`sidebar-aside ${sidebarCollapsed ? 'is-collapsed' : 'is-expanded'}`}
+        className={`sidebar-aside ${sidebarCollapsed ? "is-collapsed" : "is-expanded"}`}
       >
         {/* Top Header with Hamburger Icon and Brand */}
         <div className="sidebar-header">
@@ -52,8 +58,16 @@ export default function Sidebar() {
                 type="button"
                 className="sidebar-toggle-btn"
                 onClick={handleToggle}
-                aria-label={sidebarCollapsed ? 'Lock sidebar open' : 'Collapse to icon rail'}
-                title={sidebarCollapsed ? 'Lock sidebar open' : 'Collapse to icon rail'}
+                aria-label={
+                  sidebarCollapsed
+                    ? "Lock sidebar open"
+                    : "Collapse to icon rail"
+                }
+                title={
+                  sidebarCollapsed
+                    ? "Lock sidebar open"
+                    : "Collapse to icon rail"
+                }
               >
                 <HamburgerIcon size={20} />
               </button>
@@ -78,7 +92,7 @@ export default function Sidebar() {
           <button
             type="button"
             className="sidebar-action-btn"
-            onClick={() => handleNavClick('patients')}
+            onClick={() => handleNavClick("patients")}
             title="New Test Booking / Patient Registration (+)"
           >
             <LuPlus className="action-plus-icon" />
@@ -94,14 +108,16 @@ export default function Sidebar() {
               <button
                 key={key}
                 type="button"
-                className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
+                className={`sidebar-nav-item ${isActive ? "active" : ""}`}
                 onClick={() => handleNavClick(key)}
                 title={!isExpanded ? label : undefined}
               >
                 <span className="sidebar-icon-wrapper">
                   <NavIcon name={key} />
                 </span>
-                {isExpanded && <span className="sidebar-nav-label">{label}</span>}
+                {isExpanded && (
+                  <span className="sidebar-nav-label">{label}</span>
+                )}
               </button>
             );
           })}

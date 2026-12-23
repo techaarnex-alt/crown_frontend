@@ -27,6 +27,7 @@ export default function Dashboard() {
     openReport,
     canViewReportNotifications,
     reportReadyNotifications,
+    clearReportNotifications,
     reportNotificationsUnavailable,
   } = useApp();
   const revenueLabel = Number.isFinite(todayRevenue)
@@ -76,13 +77,18 @@ export default function Dashboard() {
               <div className="dashboard-notif-dropdown">
                 <div className="dashboard-notif-dropdown-header">
                   <span>Online reports ready</span>
+                  {reportReadyNotifications.length > 0 && (
+                    <button type="button" className="notif-clear" onClick={clearReportNotifications}>
+                      Clear all
+                    </button>
+                  )}
                 </div>
                 <div className="dashboard-notif-dropdown-body">
                   {reportNotificationsUnavailable && (
                     <p className="dashboard-notif-empty">Could not refresh notifications. Retrying automatically.</p>
                   )}
                   {!reportNotificationsUnavailable && reportReadyNotifications.length === 0 && (
-                    <p className="dashboard-notif-empty">No online reports ready.</p>
+                    <p className="dashboard-notif-empty" role="status">No new notifications.</p>
                   )}
                   {reportReadyNotifications.map((notification) => (
                   <button

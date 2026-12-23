@@ -9,6 +9,7 @@ export function useReportReadyNotifications(enabled, accountId) {
   const [notifications, setNotifications] = useState([]);
   const [unavailable, setUnavailable] = useState(false);
   const refresh = useRef(null);
+  const dismiss = useRef(null);
 
   useEffect(() => {
     setNotifications([]);
@@ -16,6 +17,11 @@ export function useReportReadyNotifications(enabled, accountId) {
     if (!enabled) return;
 
     const controller = new AbortController();
+    const storageKey = accountId && `crown-cleared-reports:${accountId}`;
+    let cleared = new Map();
+    try {
+      if (storageKey) cleared = new Map(JSON.parse(localStorage.getItem(storageKey) || '[]'));
+    } catch { /* Keep clearing available in memory if storage is blocked. */ }
     let previous;
     let latestFinalisedAt = '';
     let audio;
@@ -25,6 +31,19 @@ export function useReportReadyNotifications(enabled, accountId) {
     let timer;
     let retryDelay = 0;
     let lastFinishedAt = 0;
+
+    dismiss.current = (visible) => {
+      for (const row of visible) cleared.set(row._id, row.finalisedAt);
+      try {
+        if (storageKey) localStorage.setItem(storageKey, JSON.stringify([...cleared]));
+      } catch { /* The in-memory filter still applies during polling. */ }
+      pendingChime = false;
+      setNotifications(current => current.filter(isVisible));
+    };
+
+    function isVisible(row) {
+      return !cleared.has(row._id) || cleared.get(row._id) !== row.finalisedAt;
+    }
 
     const playChime = () => {
       if (audio?.state !== 'running') return;
@@ -66,7 +85,7 @@ export function useReportReadyNotifications(enabled, accountId) {
       try {
         const result = await api.getReportReadyNotifications(controller.signal);
         if (controller.signal.aborted) return;
-        const rows = result.notifications;
+        const rows = result.notifications.filter(isVisible);
         const current = new Set(rows.map((row) => `${row._id}:${row.finalisedAt}`));
         const hasNewReport = rows.some((row) =>
           row.finalisedAt >= latestFinalisedAt &&
@@ -115,6 +134,7 @@ export function useReportReadyNotifications(enabled, accountId) {
     return () => {
       controller.abort();
       refresh.current = null;
+      dismiss.current = null;
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       document.removeEventListener('pointerdown', unlockAudio);
@@ -123,5 +143,5 @@ export function useReportReadyNotifications(enabled, accountId) {
     };
   }, [enabled, accountId]);
 
-  return { notifications, unavailable, refresh };
+  return { notifications, unavailable, refresh, clearAll: () => dismiss.current?.(notifications) };
 }

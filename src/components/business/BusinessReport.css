@@ -173,7 +173,7 @@
 .business-filter-actions button { padding: 8px 10px; font-size: 12px; }
 .business-tabs {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 5px;
   margin: 10px 0;
 }
@@ -349,3 +349,31 @@
 @container (max-width: 305px) {
   .business-mode-grid { grid-template-columns: 1fr; }
 }
+
+.business-page-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.doctor-ip-open { white-space: nowrap; }
+dialog.doctor-ip { width: min(960px, 94vw); margin: auto; max-height: 85vh; padding: 22px; border: 0; border-radius: 16px; color: #134e4a; background: white; }
+.doctor-ip::backdrop { background: rgb(15 23 42 / 45%); }
+.doctor-ip header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.doctor-ip h2 { margin: 0 auto 0 0; }
+.business-page-head .doctor-ip p { margin: 12px 0; }
+.business-page-head .doctor-ip [role="alert"] { color: #b91c1c; }
+.doctor-ip .table-scroll { overflow-x: auto; margin-top: 12px; }
+.doctor-ip .ip-balances { max-height: 55vh; overflow: auto; }
+.doctor-ip .app-table th { position: sticky; top: 0; background: #f8fafc; }
+.ip-history .table-scroll { overflow: auto; margin-top: 14px; }
+.ip-history header { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.ip-history h2 { margin: 0 auto 0 0; }
+.ip-history td { white-space: nowrap; }
+.ip-history small { display: block; color: #64748b; }
+.ip-history select { max-width: 100%; padding: 8px; border-radius: 7px; border: 1px solid #cbd5e1; }
+.ip-history td:nth-child(6) { font-weight: 700; color: #0f766e; }
+.doctor-ip td { white-space: nowrap; }
+.doctor-ip small { display: block; color: #64748b; }
+.doctor-ip button:disabled { opacity: .45; cursor: not-allowed; }
+.ip-settlement { display: flex; align-items: center; gap: 8px; }
+.ip-settlement { flex-wrap: wrap; padding: 14px; background: #f0fdfa; border-radius: 10px; }
+.ip-settlement label { display: grid; gap: 5px; font-weight: 600; }
+.ip-settlement input { padding: 8px; border: 1px solid #94a3b8; border-radius: 6px; }
+.ip-settlement span { flex: 1 0 150px; }
+@media print { .doctor-ip-open, dialog.doctor-ip { display: none; } }

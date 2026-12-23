@@ -1,8 +1,48 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
+import { api } from '../../api';
+import { earningsForPeriod, startOfDay } from '../../utils/helpers';
 import './Doctors.css';
 
-export function DoctorRow({ doctor, onSave }) {
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+
+function EarningsCells({ doctor, reports, balances }) {
+  const id = doctor.backendId || (/^[a-f\d]{24}$/i.test(doctor.id) ? doctor.id : null);
+  let amounts;
+  if (id) {
+    const row = balances?.get(id);
+    if (row?.todayPendingPaise == null) {
+      return <td colSpan={5} role="status">{balances ? 'Earnings unavailable' : 'Loading earnings…'}</td>;
+    }
+    amounts = [row.todayPendingPaise, row.monthPendingPaise, row.yearPendingPaise,
+      row.pendingPaise, row.earnedPaise].map(value => value / 100);
+  } else {
+    // Local-only doctors cannot have server settlements.
+    const now = new Date();
+    const year = now.getFullYear();
+    const starts = [startOfDay(now), new Date(year, now.getMonth(), 1), new Date(year, 0, 1), new Date(0)];
+    amounts = starts.map(since => earningsForPeriod(reports, doctor.id, since));
+    amounts.push(amounts[3]);
+  }
+  return amounts.map((amount, index) => (
+    <td className="doctor-earning" key={index}>{rupees.format(amount)}</td>
+  ));
+}
+export function DoctorRow({ doctor, onSave, onDelete, balances, reports = [] }) {
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState('');
+  async function remove() {
+    if (!window.confirm(`Delete ${doctor.name} (${doctor.doctorCode}) from referring doctors? Existing reports and settlement history will be kept.`)) return;
+    setDeleting(true);
+    setError('');
+    try {
+      await onDelete(doctor);
+    } catch (err) {
+      setError(err.message || 'Could not delete doctor.');
+    } finally {
+      setDeleting(false);
+    }
+  }
   const [draft, setDraft] = useState(doctor);
   useEffect(() => setDraft(doctor), [doctor]);
 
@@ -14,6 +54,7 @@ export function DoctorRow({ doctor, onSave }) {
     'specialty',
     'mobile',
     'address',
+    'referralPercentage',
   ].some(
     (field) => String(draft[field] ?? '') !== String(doctor[field] ?? '')
   );
@@ -55,14 +96,27 @@ export function DoctorRow({ doctor, onSave }) {
         />
       </td>
       <td>
+        <input type="number" min="0" max="100" step="any"
+          aria-label={`Referral percentage for ${doctor.name}`}
+          value={draft.referralPercentage ?? 0}
+          onChange={(event) => update('referralPercentage', event.target.value)} />
+      </td>
+      <EarningsCells balances={balances} doctor={doctor} reports={reports} />
+      <td>
         <button
           type="button"
           className="secondary percentage-save"
-          disabled={!isChanged}
+          disabled={deleting || !isChanged || draft.referralPercentage === '' ||
+            draft.referralPercentage < 0 || draft.referralPercentage > 100}
           onClick={() => onSave(doctor.id, draft)}
         >
           Save
         </button>
+        {onDelete && <button type="button" className="secondary doctor-delete"
+          aria-label={`Delete ${doctor.name}`} disabled={deleting} onClick={remove}>
+          {deleting ? 'Deleting…' : 'Delete'}
+        </button>}
+        {error && <div role="alert">{error}</div>}
       </td>
     </tr>
   );
@@ -74,6 +128,16 @@ export default function Doctors({
 }) {
   const app = useApp();
   const doctors = propDoctors || app.data.doctors;
+  const [balances, setBalances] = useState(null);
+  useEffect(() => {
+    let active = true;
+    api.doctorBalances()
+      .then(rows => {
+        if (active) setBalances(new Map(rows.map(row => [row._id, row])));
+      })
+      .catch(() => { if (active) setBalances(new Map()); });
+    return () => { active = false; };
+  }, [doctors]);
   const onSave = propOnSave || app.updateDoctor;
   const addDoctor = app.addDoctor;
 
@@ -118,6 +182,11 @@ export default function Doctors({
               placeholder="10-digit mobile number"
             />
           </label>
+          <label>
+            Referral %
+            <input name="referralPercentage" type="number" min="0" max="100"
+              step="any" defaultValue="0" required />
+          </label>
           <label className="wide">
             Clinic address
             <input
@@ -134,8 +203,7 @@ export default function Doctors({
           <div>
             <h2>Saved referring doctors</h2>
             <p>
-              Edit a name, specialty, mobile number, or clinic address, then
-              save the row.
+              Today, Monthly and Yearly show unpaid earnings in IST. Settlements clear the oldest earnings first. Total Earnings includes all payments.
             </p>
           </div>
           <span className="directory-count">{doctors.length} saved</span>
@@ -149,7 +217,13 @@ export default function Doctors({
                 <th>Specialty</th>
                 <th>Mobile</th>
                 <th>Clinic address</th>
-                <th aria-label="Save doctor" />
+                <th>Referral %</th>
+                <th>Today</th>
+                <th>Monthly</th>
+                <th>Yearly</th>
+                <th>Total Pending</th>
+                <th>Total Earnings</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -158,12 +232,15 @@ export default function Doctors({
                   <DoctorRow
                     key={doctor.id}
                     doctor={doctor}
+                    onDelete={['administrator', 'receptionist'].includes(app.currentUser?.role) ? app.deleteDoctor : undefined}
+                    balances={balances}
+                    reports={app.data.reports}
                     onSave={onSave}
                   />
                 ))
               ) : (
                 <tr>
-                  <td colSpan="5" className="empty">
+                  <td colSpan="11" className="empty">
                     No referring doctors saved yet. Add a doctor above to see
                     them in this directory.
                   </td>

@@ -35,6 +35,10 @@ async function request(path, method = 'GET', body, signal) {
   }));
 }
 const backendApi = {
+  doctorBalances: () => request('/doctors/balances'),
+  doctorSettlements: () => request('/doctors/settlements'),
+  settleDoctor: ({ _id, pendingPaise, settledPaise }, amountPaise) =>
+    request('/doctors/' + _id + '/settle', 'POST', { pendingPaise, settledPaise, amountPaise }),
   resultOptionTemplates() {
     return request('/result-option-templates');
   },

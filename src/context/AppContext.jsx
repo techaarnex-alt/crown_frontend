@@ -319,7 +319,10 @@ export function AppProvider({ children }) {
             next.tests = mergeCatalogue(allNewTests);
             changed = true;
           }
-          if (Array.isArray(doctorsData) && doctorsData.length) {
+          if (Array.isArray(doctorsData) && !doctorsData.length) {
+            next.doctors = current.doctors.filter(d => !d.backendId && !/^[a-f\d]{24}$/i.test(d.id));
+            changed = true;
+          } else if (Array.isArray(doctorsData)) {
             next.doctors = mergeDoctors(
               doctorsData.map((d) => ({
                 id: d._id,
@@ -617,7 +620,10 @@ export function AppProvider({ children }) {
           changed = true;
         }
 
-        if (Array.isArray(fetchedDoctors) && fetchedDoctors.length) {
+        if (Array.isArray(fetchedDoctors) && !fetchedDoctors.length) {
+          next.doctors = current.doctors.filter(d => !d.backendId && !/^[a-f\d]{24}$/i.test(d.id));
+          changed = true;
+        } else if (Array.isArray(fetchedDoctors)) {
           next.doctors = mergeDoctors(
             fetchedDoctors.map((d) => ({
               id: d._id,
@@ -1763,6 +1769,17 @@ export function AppProvider({ children }) {
     setNotice(`${doctor.name} saved to the referring doctor directory.`);
   };
 
+  const deleteDoctor = async (doctor) => {
+    const id = doctor.backendId || (/^[a-f\d]{24}$/i.test(doctor.id) ? doctor.id : null);
+    if (id) await api.updateDoctor(id, { isActive: false });
+    setData(current => {
+      const next = { ...current, doctors: current.doctors.filter(item => item.id !== doctor.id) };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+    setNotice(`${doctor.name} removed from referring doctors.`);
+  };
+
   const updateDoctor = async (doctorId, draft) => {
     const updated = normaliseDoctor({ ...draft, id: doctorId });
     if (!updated.name) {
@@ -2123,6 +2140,7 @@ export function AppProvider({ children }) {
   const value = {
     canViewReportNotifications,
     reportReadyNotifications: reportReady.notifications,
+    clearReportNotifications: reportReady.clearAll,
     reportNotificationsUnavailable: reportReady.unavailable,
     data,
     setData,
@@ -2241,6 +2259,7 @@ export function AppProvider({ children }) {
     removeTest,
     addDoctor,
     updateDoctor,
+    deleteDoctor,
     collectPayment,
     handleLogin,
     handleLogout,

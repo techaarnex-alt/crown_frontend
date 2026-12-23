@@ -8,7 +8,7 @@ import {
 import './BusinessReport.css';
 
 const defaultFilters = { datePreset: 'thisMonth', patientName: '', invoiceNumber: '', paymentMode: 'All', paymentStatus: 'All', startDate: '', endDate: '' };
-const TABS = [['overview', 'Business Overview'], ['transactions', 'All Transactions'], ['modes', 'Payment Mode Summary'], ['patients', 'Patient-wise Payments'], ['outstanding', 'Outstanding Dues'], ['daily', 'Daily Collections'], ['staff', 'Staff-wise Collections'], ['doctors', 'Doctor-wise Business'], ['tests', 'Test-wise Revenue'], ['adjustments', 'Discounts & Refunds']];
+const TABS = [['overview', 'Business Overview'], ['transactions', 'All Transactions'], ['modes', 'Payment Mode Summary'], ['patients', 'Patient-wise Payments'], ['outstanding', 'Outstanding Dues'], ['daily', 'Daily Collections'], ['staff', 'Staff-wise Collections'], ['doctors', 'Doctor-wise Business'], ['tests', 'Test-wise Revenue'], ['adjustments', 'Discounts & Refunds'], ['settlements', 'Settlement History']];
 const MODES = ['Cash', 'UPI', 'Card', 'Net Banking', 'Debit Card', 'Credit Card', 'Bank Transfer', 'Online Payment', 'Cheque', 'Other'];
 const PRESETS = [['all', 'All dates'], ['today', 'Today'], ['yesterday', 'Yesterday'], ['thisWeek', 'This Week'], ['lastWeek', 'Last Week'], ['thisMonth', 'This Month'], ['lastMonth', 'Last Month'], ['financialYear', 'This Financial Year'], ['custom', 'Custom range']];
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(value || 0));
@@ -17,6 +17,154 @@ const dateOnly = (value) => value ? new Intl.DateTimeFormat('en-IN', { day: '2-d
 const patientLabel = (patient) => patient ? `${patient.patientNumber || '—'} · ${[patient.title, patient.name].filter(Boolean).join(' ')}` : 'Not Recorded';
 const requestId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
+const settlementDate = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' });
+const settlementTime = new Intl.DateTimeFormat('en-IN', { timeStyle: 'medium', hour12: true, timeZone: 'Asia/Kolkata' });
+
+function SettlementHistory({ revision, refresh }) {
+  const [entries, setEntries] = useState(null);
+  const [filter, setFilter] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    setEntries(null);
+    setError('');
+    api.doctorSettlements()
+      .then(data => { if (active) setEntries(data); })
+      .catch(err => { if (active) setError(err.message); });
+    return () => { active = false; };
+  }, [revision]);
+
+  const choices = new Map();
+  for (const entry of entries || []) choices.set(entry.doctorId, entry);
+  const visible = entries?.filter(entry => !filter || entry.doctorId === filter);
+  const format = value => value == null ? 'Not recorded' : money(value / 100);
+  return <section className="panel ip-history">
+    <header>
+      <h2>Settlement History</h2><button className="secondary" onClick={refresh}>Refresh</button>
+      <select aria-label="Filter history by doctor" value={filter} onChange={e => setFilter(e.target.value)}>
+        <option value="">All doctors</option>
+        {[...choices].map(([id, d]) => <option key={id} value={id}>{d.name || id} {d.doctorCode}</option>)}
+      </select>
+    </header>
+    {error ? <p role="alert">History unavailable. {error}</p>
+      : !visible ? <p>Loading history…</p>
+      : !visible.length ? <p>No settlements recorded.</p>
+      : <div className="table-scroll">
+        <table className="app-table" aria-label="Doctor settlement history">
+          <thead><tr><th>Date</th><th>Time (IST)</th><th>Doctor</th><th>Type</th><th>Pending before</th>
+            <th>Paid now</th><th>Remaining</th><th>Total settled to date</th><th>Recorded by</th></tr></thead>
+          <tbody>{visible.map(entry => <tr key={entry._id}>
+            <td>{entry.createdAt ? settlementDate.format(new Date(entry.createdAt)) : 'Not recorded'}</td>
+            <td>{entry.createdAt ? settlementTime.format(new Date(entry.createdAt)) : 'Not recorded'}</td>
+            <td>{entry.name || entry.doctorId}<small>{entry.doctorCode}</small></td>
+            <td>{entry.remainingPaise == null ? 'Not recorded' : entry.remainingPaise > 0 ? 'Split' : 'Full'}</td>
+            <td>{format(entry.pendingBeforePaise)}</td>
+            <td>{format(entry.amountPaise)}</td>
+            <td>{format(entry.remainingPaise)}</td>
+            <td>{format(entry.settledToDatePaise)}</td>
+            <td>{entry.recordedBy || 'Not recorded'}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+  </section>;
+}
+
+function DoctorIP({ canSettle, onSettled }) {
+  const dialog = useRef(null);
+  const [rows, setRows] = useState([]);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [amount, setAmount] = useState('');
+  const paise = /^\d+(\.\d{1,2})?$/.test(amount) ? Math.round(Number(amount) * 100) : 0;
+  const validAmount = selectedDoctor && paise > 0 && paise <= selectedDoctor.pendingPaise;
+
+  async function refresh() {
+    setSelectedDoctor(null);
+    setBusy('loading');
+    setError('');
+    setNotice('');
+    setRows([]);
+    try {
+      setRows((await api.doctorBalances()).filter(row => row.isActive !== false));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function settle(row, amountPaise) {
+    if (!window.confirm(`Record ${money(amountPaise / 100)} as paid to ${row.name} (${row.doctorCode})?`)) return;
+    setBusy(row._id);
+    setNotice('');
+    try {
+      const updated = await api.settleDoctor(row, amountPaise);
+      onSettled();
+      setRows(current => current.map(item => item._id === updated._id ? updated : item));
+      setNotice(`${row.name} settled for ${money(amountPaise / 100)}. Pending ${money(updated.pendingPaise / 100)}.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSelectedDoctor(null);
+      setBusy('');
+    }
+  }
+
+  return <>
+    <button type="button" className="doctor-ip-open" onClick={() => {
+      dialog.current.showModal();
+      refresh();
+    }}>Doctor IP</button>
+    <dialog className="doctor-ip" ref={dialog} aria-labelledby="doctor-ip-title"
+      onCancel={event => { if (busy && busy !== 'loading') event.preventDefault(); }}>
+      <header>
+        <h2 id="doctor-ip-title">Doctor IP</h2>
+        <button className="secondary" disabled={!!busy} onClick={refresh}>Refresh</button>
+        <button className="secondary" disabled={!!busy && busy !== 'loading'} onClick={() => dialog.current.close()}>Close</button>
+      </header>
+      <p>Referral earnings across all dates. Settle records a payment already made to the doctor.</p>
+      {error && <p role="alert">{error}</p>}
+      <div role="status">{busy === 'loading' ? 'Loading balances…' : notice}</div>
+      {selectedDoctor && <form className="ip-settlement" onSubmit={event => {
+        event.preventDefault();
+        if (validAmount && !busy) settle(selectedDoctor, paise);
+      }}>
+        <label>Settlement amount (₹) for {selectedDoctor.name} ({selectedDoctor.doctorCode})
+          <input autoFocus onFocus={event => event.target.select()} inputMode="decimal" placeholder="0.00" value={amount}
+            disabled={!!busy} onChange={event => setAmount(event.target.value.trim())} />
+        </label>
+        <span>{validAmount ? `Remaining ${money((selectedDoctor.pendingPaise - paise) / 100)}`
+          : `Enter ₹0.01 to ${money(selectedDoctor.pendingPaise / 100)}`}</span>
+        <button disabled={!!busy || !validAmount}>Confirm payment</button>
+        <button type="button" className="secondary" disabled={!!busy} onClick={() => setSelectedDoctor(null)}>Cancel</button>
+      </form>}
+      {!busy && !error && !rows.length && <p>No referring doctors found.</p>}
+      {!!rows.length && <div className="table-scroll ip-balances">
+        <table className="app-table">
+          <thead><tr><th>Doctor</th><th>Earned</th><th>Settled</th><th>Pending</th><th>Last settled</th>{canSettle && <th>Action</th>}</tr></thead>
+          <tbody>{rows.map(row => <tr key={row._id}>
+            <td>{row.name}<small>{row.doctorCode}</small></td>
+            <td>{money(row.earnedPaise / 100)}</td>
+            <td>{money(row.settledPaise / 100)}</td>
+            <td><strong>{money(row.pendingPaise / 100)}</strong></td>
+            <td>{row.lastSettlement ? dateTime(row.lastSettlement) : '—'}</td>
+            {canSettle && <td>
+              <button disabled={!!busy || !!error || !!selectedDoctor || row.pendingPaise <= 0}
+                onClick={() => {
+                  setNotice('');
+                  setAmount((row.pendingPaise / 100).toFixed(2));
+                  setSelectedDoctor(row);
+                }}>Settle</button>
+            </td>}
+          </tr>)}</tbody>
+        </table>
+      </div>}
+
+    </dialog>
+  </>;
+}
 function HistoryModal({ invoiceId, onClose }) {
   const [data, setData] = useState(null); const [error, setError] = useState('');
   useEffect(() => { let live = true; api.getPaymentHistory(invoiceId).then((result) => live && setData(result)).catch((err) => live && setError(err.message || 'Could not load payment history.')); return () => { live = false; }; }, [invoiceId]);
@@ -47,6 +195,9 @@ function SummaryTable({ title, rows, amountKey, countKey }) { return <section cl
 export default function BusinessReport() {
   const { currentUser } = useApp();
   const [tab, setTab] = useState('overview'); const [filters, setFilters] = useState(defaultFilters); const [data, setData] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [historyId, setHistoryId] = useState(null); const [paymentInvoice, setPaymentInvoice] = useState(null); const [refundInvoice, setRefundInvoice] = useState(null);
+  const [revision, setRevision] = useState(0);
+  const refreshHistory = () => setRevision(value => value + 1);
+  const showHistory = tab === 'settlements';
   const request = useRef(0);
   const [page, setPage] = useState(1);
   const load = useCallback(async () => {
@@ -84,11 +235,11 @@ export default function BusinessReport() {
   };
   const exportReport = excel => download(reportRows(tab, data), tab, excel);
   const overview = data?.overview;
-  return <div className="page-container business-container"><header className="page-head business-page-head"><div><span className="eyebrow">FINANCE / BUSINESS REPORTS</span><h1>Business Reports & Payment Management</h1><p>Transactions use payment dates. Bills and dues use invoice dates. All times are in IST.</p></div></header><section className="business-filter-bar panel"><label>Date range<select value={filters.datePreset} onChange={(e) => setFilter('datePreset', e.target.value)}>{PRESETS.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>{filters.datePreset === 'custom' && <><label>From<input type="date" value={filters.startDate} onChange={(e) => setFilter('startDate', e.target.value)} /></label><label>To<input type="date" value={filters.endDate} onChange={(e) => setFilter('endDate', e.target.value)} /></label></>}<label>Patient<input value={filters.patientName} placeholder="Name, ID or mobile" onChange={(e) => setFilter('patientName', e.target.value)} /></label><label>Invoice<input value={filters.invoiceNumber} placeholder="Invoice number" onChange={(e) => setFilter('invoiceNumber', e.target.value)} /></label><label>Mode<select value={filters.paymentMode} onChange={(e) => setFilter('paymentMode', e.target.value)}><option>All</option>{MODES.map((item) => <option key={item}>{item}</option>)}</select></label><label>Status<select value={filters.paymentStatus} onChange={(e) => setFilter('paymentStatus', e.target.value)}><option>All</option><option>Paid</option><option>Partially Paid</option><option>Unpaid</option><option>Refunded</option></select></label><div className="business-filter-actions"><button className="secondary" onClick={reset}>Clear</button><button className="secondary" onClick={load}>Refresh</button><button className="secondary" disabled={!data || loading || !!error} onClick={() => exportReport(false)}>CSV</button><button className="secondary" disabled={!data || loading || !!error} onClick={() => exportReport(true)}>Excel</button><button onClick={() => window.print()}>Print / PDF</button></div></section><nav className="business-tabs">{TABS.map(([id, label]) => <button type="button" className={tab === id ? 'active' : ''} onClick={() => setTab(id)} key={id}>{label}</button>)}</nav>{loading && <section className="panel business-loading">Loading financial records…</section>}{error && <section className="panel business-error">{error}</section>}{!loading && !error && data && <>{tab === 'overview' && <Overview overview={overview} data={data} onOpen={openRecords} />}{tab === 'transactions' && <TransactionTable page={page} setPage={setPage} rows={data.transactions.rows} onHistory={setHistoryId} />}{tab === 'modes' && <PaymentModes rows={data.paymentModes} selected={filters.paymentMode} onOpen={openRecords} />}{tab === 'patients' && <InvoiceTable
+  return <div className="page-container business-container"><header className="page-head business-page-head"><div><span className="eyebrow">FINANCE / BUSINESS REPORTS</span><h1>Business Reports & Payment Management</h1><p>{showHistory ? 'Doctor settlements across all dates. All times are in IST.' : 'Transactions use payment dates. Bills and dues use invoice dates. All times are in IST.'}</p></div><DoctorIP canSettle={canRefund} onSettled={refreshHistory} /></header>{!showHistory && <section className="business-filter-bar panel"><label>Date range<select value={filters.datePreset} onChange={(e) => setFilter('datePreset', e.target.value)}>{PRESETS.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>{filters.datePreset === 'custom' && <><label>From<input type="date" value={filters.startDate} onChange={(e) => setFilter('startDate', e.target.value)} /></label><label>To<input type="date" value={filters.endDate} onChange={(e) => setFilter('endDate', e.target.value)} /></label></>}<label>Patient<input value={filters.patientName} placeholder="Name, ID or mobile" onChange={(e) => setFilter('patientName', e.target.value)} /></label><label>Invoice<input value={filters.invoiceNumber} placeholder="Invoice number" onChange={(e) => setFilter('invoiceNumber', e.target.value)} /></label><label>Mode<select value={filters.paymentMode} onChange={(e) => setFilter('paymentMode', e.target.value)}><option>All</option>{MODES.map((item) => <option key={item}>{item}</option>)}</select></label><label>Status<select value={filters.paymentStatus} onChange={(e) => setFilter('paymentStatus', e.target.value)}><option>All</option><option>Paid</option><option>Partially Paid</option><option>Unpaid</option><option>Refunded</option></select></label><div className="business-filter-actions"><button className="secondary" onClick={reset}>Clear</button><button className="secondary" onClick={load}>Refresh</button><button className="secondary" disabled={!data || loading || !!error} onClick={() => exportReport(false)}>CSV</button><button className="secondary" disabled={!data || loading || !!error} onClick={() => exportReport(true)}>Excel</button><button onClick={() => window.print()}>Print / PDF</button></div></section>}<nav className="business-tabs">{TABS.map(([id, label]) => <button type="button" className={tab === id ? 'active' : ''} onClick={() => setTab(id)} key={id}>{label}</button>)}</nav>{showHistory ? <SettlementHistory revision={revision} refresh={refreshHistory} /> : <>{loading && <section className="panel business-loading">Loading financial records…</section>}{error && <section className="panel business-error">{error}</section>}{!loading && !error && data && <>{tab === 'overview' && <Overview overview={overview} data={data} onOpen={openRecords} />}{tab === 'transactions' && <TransactionTable page={page} setPage={setPage} rows={data.transactions.rows} onHistory={setHistoryId} />}{tab === 'modes' && <PaymentModes rows={data.paymentModes} selected={filters.paymentMode} onOpen={openRecords} />}{tab === 'patients' && <InvoiceTable
         rows={data.invoices}
         onHistory={setHistoryId}
         // onRefund={canRefund ? setRefundInvoice : null}
-      />}{tab === 'outstanding' && <OutstandingTable rows={data.outstanding} onHistory={setHistoryId} onPay={canPay ? setPaymentInvoice : null} />}{tab === 'daily' && <DailyTable rows={data.dailyCollections} />}{tab === 'staff' && <SummaryTable title="Staff-wise collections" rows={data.charts.staffCollections} amountKey="amount" countKey="count" />}{tab === 'doctors' && <SummaryTable title="Doctor-wise business" rows={data.charts.doctorRevenue} amountKey="amount" countKey="invoices" />}{tab === 'tests' && <SummaryTable title="Test-wise revenue" rows={data.charts.testRevenue} amountKey="amount" countKey="count" />}{tab === 'adjustments' && <section className="panel business-adjustments"><h2>Discounts & Refunds</h2><div className="business-adjustment-cards"><span>Discount given <b>{money(overview.totalDiscount)}</b></span><span>Refunds issued <b>{money(overview.totalRefund)}</b></span></div><InvoiceTable rows={data.invoices.filter((row) => row.discount > 0 || row.refunded > 0)} onHistory={setHistoryId} onRefund={canRefund ? setRefundInvoice : null} /></section>}</>}{historyId && <HistoryModal invoiceId={historyId} onClose={() => setHistoryId(null)} />}{paymentInvoice && <PaymentModal invoice={paymentInvoice} onClose={() => setPaymentInvoice(null)} onSaved={closeTransaction} />}{refundInvoice && <PaymentModal invoice={refundInvoice} refund onClose={() => setRefundInvoice(null)} onSaved={closeTransaction} />}</div>;
+      />}{tab === 'outstanding' && <OutstandingTable rows={data.outstanding} onHistory={setHistoryId} onPay={canPay ? setPaymentInvoice : null} />}{tab === 'daily' && <DailyTable rows={data.dailyCollections} />}{tab === 'staff' && <SummaryTable title="Staff-wise collections" rows={data.charts.staffCollections} amountKey="amount" countKey="count" />}{tab === 'doctors' && <SummaryTable title="Doctor-wise business" rows={data.charts.doctorRevenue} amountKey="amount" countKey="invoices" />}{tab === 'tests' && <SummaryTable title="Test-wise revenue" rows={data.charts.testRevenue} amountKey="amount" countKey="count" />}{tab === 'adjustments' && <section className="panel business-adjustments"><h2>Discounts & Refunds</h2><div className="business-adjustment-cards"><span>Discount given <b>{money(overview.totalDiscount)}</b></span><span>Refunds issued <b>{money(overview.totalRefund)}</b></span></div><InvoiceTable rows={data.invoices.filter((row) => row.discount > 0 || row.refunded > 0)} onHistory={setHistoryId} onRefund={canRefund ? setRefundInvoice : null} /></section>}</>}</>}{historyId && <HistoryModal invoiceId={historyId} onClose={() => setHistoryId(null)} />}{paymentInvoice && <PaymentModal invoice={paymentInvoice} onClose={() => setPaymentInvoice(null)} onSaved={closeTransaction} />}{refundInvoice && <PaymentModal invoice={refundInvoice} refund onClose={() => setRefundInvoice(null)} onSaved={closeTransaction} />}</div>;
 }
 
 function Overview({ overview, data, onOpen }) { const cards = [['Today’s total billing', overview.todayBilling, 'patients', { datePreset: 'today' }], ['Today’s received payment', overview.todayReceived, 'transactions', { datePreset: 'today' }], ['Today’s pending payment', overview.todayPending, 'outstanding', { datePreset: 'today' }], ['Total revenue', overview.totalReceived, 'transactions', {}], ['Total outstanding dues', overview.totalOutstanding, 'outstanding', {}], ['Total discount given', overview.totalDiscount, 'adjustments', {}], ['Total refund amount', overview.totalRefund, 'adjustments', {}], ['Total patients', overview.totalPatients, 'patients', {}, true], ['Fully paid bills', overview.fullyPaidBills, 'patients', { paymentStatus: 'Paid' }, true], ['Partially paid bills', overview.partiallyPaidBills, 'patients', { paymentStatus: 'Partially Paid' }, true], ['Unpaid bills', overview.unpaidBills, 'patients', { paymentStatus: 'Unpaid' }, true], ['Refunded bills', overview.refundedBills, 'patients', { paymentStatus: 'Refunded' }, true]]; const highest = Math.max(...data.charts.revenueTrend.map((row) => row.received), 1); return <><section className="business-metrics-grid">{cards.map(([label, value, target, filters, count]) => <button type="button" className="business-metric-card" onClick={() => onOpen(target, filters)} key={label}><span>{label}</span><b>{count ? value : money(value)}</b><small>View records →</small></button>)}</section><section className="business-grid-two"><article className="panel business-chart"><h2>Collection trend</h2>{data.charts.revenueTrend.length ? data.charts.revenueTrend.map((row) => <div className="business-bar-row" key={row.date}><span>{dateOnly(`${row.date}T00:00:00+05:30`)}</span><i><em style={{ width: `${Math.max(3, row.received / highest * 100)}%` }} /></i><b>{money(row.received)}</b></div>) : <p className="empty">No collection in this period.</p>}</article><article className="panel business-chart"><h2>Payment mode distribution</h2>{data.paymentModes.length ? data.paymentModes.map((row) => <div className="business-mode-row" key={row.method}><span>{row.method}<small>{row.count} transaction{row.count === 1 ? '' : 's'}</small></span><b>{money(row.amount)}</b></div>) : <p className="empty">No successful payment was recorded.</p>}</article></section></>; }

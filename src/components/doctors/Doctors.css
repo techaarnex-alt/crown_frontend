@@ -68,8 +68,46 @@
   letter-spacing: 0.03em;
 }
 
-.doctors-table {
-  min-width: 920px;
+.doctor-directory .doctors-table {
+  min-width: 1320px;
+}
+
+.doctor-directory .doctors-table button.doctor-delete {
+  display: block;
+  margin-top: 4px;
+  padding: 5px 10px;
+  color: #b91c1c;
+  border-color: #fecaca;
+  background: #fff;
+}
+
+.doctor-directory .doctors-table button.doctor-delete:hover {
+  background: #fef2f2;
+}
+
+.doctor-directory .doctors-table th:nth-child(4) {
+  width: 17%;
+}
+
+.doctor-directory .doctors-table th:nth-child(5) {
+  width: 9%;
+}
+
+.doctors-table td > input[type="number"] {
+  min-width: 72px;
+}
+
+.doctors-table .doctor-earning {
+  color: #0f766e;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (min-width: 1000px) {
+  .doctor-form .doctor-add-grid .wide {
+    grid-column: span 2;
+  }
 }
 
 .doctors-table th:nth-child(1) {
