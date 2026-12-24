@@ -2,12 +2,7 @@ import {
   isInterpretation,
   interpretationText,
 } from "../../utils/interpretations";
-import React, {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { patientName, date } from "../../utils/helpers";
 import { paginateReport, planReportPages } from "../../utils/reportPagination";
 import InterpretationContent from "../common/InterpretationContent";
@@ -22,8 +17,9 @@ import { getResultFlag } from "../../utils/referenceRange";
 import ReportBarcode from "./ReportBarcode";
 import WidalReportSection from "./WidalReportSection";
 import "./ReportDocument.css";
+import "./ReportTypography.css";
 
-const letterheadUrl = `${import.meta.env.BASE_URL}org_ltterhead.jpeg`;
+const letterheadUrl = `${import.meta.env.BASE_URL}org_ltterhead1.jpeg`;
 
 function ContactIcon({ offset }) {
   // Show only the original icon from the A4 letterhead.
@@ -111,8 +107,17 @@ export default function ReportDocument({
   const stackRef = useRef(null);
   const initial = useMemo(
     () => planReportPages(report || {}, testGroups),
-    [report, testGroups, patient?.name, patient?.id, patient?.reference, patient?.gender,
-      patient?.age, patient?.ageUnit, withoutLetterhead],
+    [
+      report,
+      testGroups,
+      patient?.name,
+      patient?.id,
+      patient?.reference,
+      patient?.gender,
+      patient?.age,
+      patient?.ageUnit,
+      withoutLetterhead,
+    ],
   );
   const [layout, setLayout] = useState(null);
   const measured = layout?.initial === initial ? layout : null;
@@ -127,7 +132,11 @@ export default function ReportDocument({
     const measure = () => {
       if (cancelled || !stack.isConnected) return;
       const paper = stack.querySelector(".report-paper");
-      if (!paper?.offsetWidth || !paper.offsetHeight || !paper.getBoundingClientRect().width) {
+      if (
+        !paper?.offsetWidth ||
+        !paper.offsetHeight ||
+        !paper.getBoundingClientRect().width
+      ) {
         observer ??= new ResizeObserver(() => {
           if (paper?.offsetWidth && paper.offsetHeight) {
             observer.disconnect();
@@ -138,14 +147,18 @@ export default function ReportDocument({
         return;
       }
       const result = paginateReport(stack, initial);
-      setLayout({initial, pages:result || initial, overflow:!result});
+      setLayout({ initial, pages: result || initial, overflow: !result });
     };
     // Force style resolution before requesting the font readiness promise.
     stack.getBoundingClientRect();
-    Promise.allSettled([document.fonts?.ready, ...Array.from(stack.querySelectorAll("img"), img => img.decode())])
-      .then(() => {
-        if (!cancelled) frame = requestAnimationFrame(measure);
-      });
+    Promise.allSettled([
+      document.fonts?.load('400 14px "Playfair Display"'),
+      document.fonts?.load('italic 400 14px "Playfair Display"'),
+      document.fonts?.ready,
+      ...Array.from(stack.querySelectorAll("img"), (img) => img.decode()),
+    ]).then(() => {
+      if (!cancelled) frame = requestAnimationFrame(measure);
+    });
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
@@ -153,26 +166,18 @@ export default function ReportDocument({
     };
   }, [initial, measured]);
 
-
   if (!report || !patient) return null;
 
   const reportStatus =
     String(report.status || "").toLowerCase() === "final"
-      ? report.isPartial
-        ? "PARTIAL REPORT"
-        : "Final"
+      ? "Final"
       : report.status || "Final";
-  const specimen = report.sampleType || patient.sampleType || "";
 
   return (
     <div
       ref={stackRef}
       data-pagination-state={
-        measured?.overflow
-          ? "overflow"
-          : measured
-            ? "ready"
-            : "measuring"
+        measured?.overflow ? "overflow" : measured ? "ready" : "measuring"
       }
       aria-busy={!measured}
       className={`report-stack crown-report ${!measured ? "report-measurement" : ""} ${withoutLetterhead ? "without-letterhead" : ""} ${pdfExport ? "pdf-export" : ""}`}
@@ -183,8 +188,9 @@ export default function ReportDocument({
           index > 0 && pages[index - 1].sectionIndex === chunk.sectionIndex;
         const isTestStart = !continued;
         const department = String(chunk.department || "").trim();
-        const notesOnly = chunk.rows.length > 0 &&
-          chunk.rows.every(entry => isInterpretation(entry.row));
+        const notesOnly =
+          chunk.rows.length > 0 &&
+          chunk.rows.every((entry) => isInterpretation(entry.row));
         return (
           <article
             key={index}
@@ -231,11 +237,11 @@ export default function ReportDocument({
                     </p>
                     <p>
                       <b>Reg No</b>
-                      <span>: {report.number}</span>
+                      <span>: {formatPatientCardValue(report.number)}</span>
                     </p>
                     <p>
                       <b>Patient ID</b>
-                      <span>: {patient.id}</span>
+                      <span>: {formatPatientCardValue(patient.id)}</span>
                     </p>
                     <p>
                       <b>Sample Coll Dt</b>
@@ -256,7 +262,9 @@ export default function ReportDocument({
                   <div className="crown-patient-col">
                     <p>
                       <b>Age/Gender</b>
-                      <span>: {ageGender(patient)}</span>
+                      <span>
+                        : {formatPatientCardValue(ageGender(patient))}
+                      </span>
                     </p>
                     <p>
                       <b>Reg Date</b>
@@ -275,9 +283,7 @@ export default function ReportDocument({
                     </p>
                     <p>
                       <b>Referred By</b>
-                      <span>
-                        : {String(patient.reference || "Self").toUpperCase()}
-                      </span>
+                      <span>: {String(patient.reference || "Self")}</span>
                     </p>
                     <ReportBarcode reportNumber={report.number} />
                   </div>
@@ -313,7 +319,7 @@ export default function ReportDocument({
                     {!notesOnly && (
                       <thead>
                         <tr>
-                          <th>Tests</th>
+                          <th>Test Description</th>
                           <th>Results</th>
                           <th>Units</th>
                           <th>Biological Reference Range</th>
@@ -473,7 +479,7 @@ export default function ReportDocument({
                                   </span>
                                   {method && (
                                     <small className="crown-method">
-                                      METHOD : {method.toUpperCase()}
+                                      Method: {method}
                                     </small>
                                   )}
                                 </td>
@@ -523,14 +529,6 @@ export default function ReportDocument({
                       )}
                     </tbody>
                   </table>
-                  {/* {specimen &&
-                    (!pages[index + 1] ||
-                      pages[index + 1].sectionIndex !== chunk.sectionIndex) && (
-                      <div className="crown-specimen">
-                        <b>Specimen:</b>
-                        <span>{String(specimen).toUpperCase()}</span>
-                      </div>
-                    )} */}
                 </>
               )}
               {last && (
@@ -539,20 +537,14 @@ export default function ReportDocument({
                 </div>
               )}
               <footer className="signature crown-signature">
-                {/* <span className="signature-authority">
-                  Authorized Signatory
-                </span> */}
                 <span className="signature-image">
                   <DoctorSignature />
                 </span>
                 <b className="signature-doctor">Dr. Parul Hans</b>
                 <span className="signature-credentials">MD (Pathology)</span>
-                <span className="signature-credentials">
+                <span className="signature-credentials signature-designation">
                   Consultant Pathologist (Reg No.00233)
                 </span>
-                {/* <span className="signature-role">
-                  Pathologist / Laboratory Director
-                </span> */}
               </footer>
             </div>
             <div className="report-page-number">

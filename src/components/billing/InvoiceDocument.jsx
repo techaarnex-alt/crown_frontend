@@ -279,7 +279,11 @@ export default function InvoiceDocument({ report, patient, labProfile = {} }) {
                     <b>Status</b>
                     <span>
                       :{" "}
-                      {due ? <em className="invoice-status due">BALANCE DUE</em> : "Paid"}
+                      {due ? (
+                        <em className="invoice-status due">BALANCE DUE</em>
+                      ) : (
+                        "Paid"
+                      )}
                     </span>
                   </p>
                 </div>

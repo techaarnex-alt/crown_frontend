@@ -1,0 +1,168 @@
+/* The report and its pagination probe share these font metrics. */
+.crown-report {
+  --report-font: Arial, Helvetica, sans-serif;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.crown-report .report-paper,
+.crown-report .report-paper .report-content,
+.crown-report .report-paper .continuation-title :is(b,span) {
+  font-family: var(--report-font) !important;
+}
+.crown-report .crown-patient-block,
+.crown-report .crown-patient-block p,
+.crown-report .crown-patient-block strong {
+  font: 400 14px/1.3 "Playfair Display", Georgia, serif !important;
+  color: #000;
+  overflow-wrap: anywhere;
+}
+.crown-report .crown-patient-col { min-width: 0; }
+.crown-report .crown-patient-block p > b {
+  font: 400 14px/1.3 "Playfair Display", Georgia, serif !important;
+  letter-spacing: .03em;
+}
+.crown-report .report-paper .crown-patient-block .report-patient-name,
+.crown-report .report-paper .continuation-title .report-patient-name {
+  font: 700 14px/1.3 "Times New Roman", Times, serif !important;
+}
+.crown-report .crown-patient-block .patient-card-digits {
+  font: 400 14px/1.3 var(--report-font) !important;
+}
+.crown-report .crown-patient-block .report-barcode-value {
+  font: 400 8px/1.2 var(--report-font) !important;
+}
+.crown-report .report-paper :is(.report-department-heading,.widal-report-department) {
+  font: 800 11px/1.2 var(--report-font) !important;
+  color: #1e3a8a !important;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.crown-report.without-letterhead .report-paper :is(.report-department-heading,.widal-report-department) {
+  font-size: 10.5px !important;
+}
+.crown-report .report-paper .crown-table {
+  font-family: var(--report-font) !important;
+}
+.crown-report .report-paper .crown-table > thead > tr > th {
+  font: 700 9.5px/1.15 var(--report-font) !important;
+  color: #253a58 !important;
+  letter-spacing: .04em !important;
+  text-transform: uppercase !important;
+}
+.crown-report .report-paper .crown-table > tbody > tr > td {
+  font: 400 13px/1.15 var(--report-font) !important;
+  color: #253a58 !important;
+  overflow-wrap: anywhere;
+}
+.crown-report .report-paper .crown-table > tbody > tr.crown-panel-row > td {
+  font-family: var(--report-font) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+.crown-report .report-paper .crown-table .report-test-name {
+  font: 400 13px/1.15 var(--report-font) !important;
+  color: #000;
+  letter-spacing: .015em;
+}
+.crown-report .report-paper .crown-table .report-observed-value {
+  font: 400 13px/1.15 var(--report-font) !important;
+  color: #253a58 !important;
+  letter-spacing: .015em;
+}
+.crown-report .report-paper .crown-table .out-of-range .report-test-name {
+  color: #111827;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+.crown-report .report-paper .crown-table .out-of-range .report-observed-value {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #000 !important;
+}
+.crown-report .report-paper .crown-table .crown-flag {
+  font: 700 10px/1.3 var(--report-font) !important;
+  white-space: normal;
+}
+.crown-report .report-paper .crown-table small.crown-method,
+.crown-report .report-paper .crown-table .report-row-remark {
+  font: 400 9px/1.3 var(--report-font) !important;
+  color: #6a7c99 !important;
+  text-transform: none;
+}
+.crown-report .report-paper .crown-table .report-interpretation :is(.report-interpretation-block,.interpretation-content,.report-interpretation-plain) {
+  font: 400 10px/1.38 var(--report-font) !important;
+  color: #253a58;
+}
+.crown-report .report-paper .crown-table .report-interpretation .report-interpretation-heading {
+  font-family: var(--report-font) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  line-height: 1.38;
+  color: #253a58;
+}
+.crown-report .report-paper .crown-table .report-interpretation .interpretation-content :is(p,li,td) {
+  font-family: var(--report-font) !important;
+  font-size: 10px !important;
+  font-weight: 400;
+  line-height: 1.38;
+  color: #253a58;
+}
+.crown-report .report-paper .crown-table .report-interpretation .interpretation-content table th {
+  font-family: var(--report-font) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  line-height: 1.38;
+  color: #253a58;
+}
+.crown-report .report-paper .report-content .report-end,
+.crown-report .report-paper .report-content .report-end b {
+  font: 700 8px/1.3 var(--report-font) !important;
+  color: #60728e !important;
+  letter-spacing: .12em !important;
+  text-transform: uppercase !important;
+}
+.crown-report .report-paper .report-content .crown-signature :is(.signature-doctor,.signature-credentials) {
+  font: 700 10px/1.25 var(--report-font) !important;
+  color: #273b61 !important;
+}
+.crown-report .report-paper .report-content .crown-signature .signature-designation {
+  font: 700 9px/1.25 var(--report-font) !important;
+  text-transform: uppercase !important;
+}
+.crown-report .report-paper .report-content .crown-signature .signature-authority {
+  font: 400 8px/1.25 var(--report-font) !important;
+  color: #253a58 !important;
+}
+.crown-report .report-paper.first-page .report-page-number,
+.crown-report .report-paper.continuation-page .report-page-number {
+  font: 400 9px/1.2 var(--report-font) !important;
+  color: #4b5d78 !important;
+  letter-spacing: .02em;
+}
+
+/* Let the A4 page box determine the available width, including on printers
+   with hardware margins. Keep screen scaling out of printed reports. */
+@media print {
+  :is(html,body,#root,.app-shell,.workspace,.workspace-main,.workspace-content,.preview-container):has(.report-stack.crown-report) {
+    width: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    overflow: visible !important;
+  }
+  .report-stack.crown-report {
+    width: 100% !important;
+    margin: 0 auto !important;
+    transform: none !important;
+  }
+  .crown-report .report-paper {
+    width: 100% !important;
+    max-width: 210mm !important;
+    height: 296.5mm !important;
+    min-height: 0 !important;
+    margin: 0 auto !important;
+    break-inside: avoid;
+  }
+}

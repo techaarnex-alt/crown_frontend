@@ -85,37 +85,43 @@ aside {
 
 .crown-report .report-paper .report-content,
 .crown-report .report-paper.continuation-page .report-content {
-  top: 59mm !important;
-  bottom: 39mm !important;
-  left: 12mm !important;
-  right: 12mm !important;
+  inset: 59mm 12mm 39mm !important;
   color: var(--crown-ink) !important;
-  font-family: Verdana, Geneva, Tahoma, sans-serif !important;
+  font-family: Verdana,Geneva,Tahoma,sans-serif !important;
 }
-
-/* ---- Patient block (two columns, ruled above and below) ---- */
 .crown-patient-block {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
+  -moz-column-gap: 8mm;
   column-gap: 8mm;
   padding: 2mm 0 2.2mm;
   margin: 0 0 3mm;
   border-top: 1.4px solid #111;
   border-bottom: 1.4px solid #111;
-  font-family: Verdana, Geneva, Tahoma, sans-serif;
+  font-family: Verdana,Geneva,Tahoma,sans-serif;
   font-size: 10.5px;
   color: var(--crown-ink);
 }
-.crown-patient-col { display: flex; flex-direction: column; gap: 1.3mm; }
-.crown-patient-block p { display: flex; margin: 0; line-height: 1.3; }
+.crown-patient-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.3mm;
+}
+.crown-patient-block p {
+  display: flex;
+  margin: 0;
+  line-height: 1.3;
+}
 .crown-patient-block p > b {
   flex: 0 0 31mm;
   font-weight: 700;
 }
-.crown-patient-block p > span { flex: 1 1 auto; }
+.crown-patient-block p > span {
+  flex: 1 1 auto;
+}
 .crown-patient-block strong,
 .crown-report .crown-patient-block .report-patient-name {
-  font-family: Verdana, Geneva, Tahoma, sans-serif !important;
+  font-family: Verdana,Geneva,Tahoma,sans-serif !important;
   font-weight: 700 !important;
 }
 .crown-patient-block .report-barcode {
@@ -124,67 +130,82 @@ aside {
   width: 46mm;
   margin: .6mm 0 0;
 }
-.crown-patient-block .report-barcode-bars { display: flex; height: 7mm; }
-.crown-patient-block .report-barcode-bars > span { flex-basis: 0; }
-.crown-patient-block .report-barcode-bars > span:nth-child(odd) { background: #000; }
+.crown-patient-block .report-barcode-bars {
+  display: flex;
+  height: 7mm;
+}
+.crown-patient-block .report-barcode-bars > span {
+  flex-basis: 0;
+}
+.crown-patient-block .report-barcode-bars > span:nth-child(odd) {
+  background: #000;
+}
 .crown-patient-block .report-barcode-value {
-  font: 8px/1.2 Arial, Helvetica, sans-serif;
+  font: 8px/1.2 Arial,Helvetica,sans-serif;
   text-align: center;
   letter-spacing: .08em;
 }
-
 .crown-report .continuation-title {
   display: block !important;
   margin: 0 0 3mm !important;
   padding: 0 0 1.5mm !important;
   border-bottom: 1.4px solid #111 !important;
   color: var(--crown-ink) !important;
-  font: 700 10px Verdana, Geneva, Tahoma, sans-serif !important;
+  font: 700 10px Verdana,Geneva,Tahoma,sans-serif !important;
 }
 .crown-report .continuation-title b,
-.crown-report .continuation-title span { font: 700 10px Verdana, Geneva, Tahoma, sans-serif !important; }
-
+.crown-report .continuation-title span {
+  font: 700 10px Verdana,Geneva,Tahoma,sans-serif !important;
+}
 .crown-report .report-department-heading {
   margin: 4mm 0 1.5mm !important;
   padding: 1.6mm 2.5mm !important;
   border: 1px dashed #333 !important;
   border-radius: 4px;
   color: var(--crown-ink) !important;
-  font: 700 10.5px Verdana, Geneva, Tahoma, sans-serif !important;
+  font: 700 10.5px Verdana,Geneva,Tahoma,sans-serif !important;
   letter-spacing: .02em;
   line-height: 1.2;
   text-align: center;
   text-transform: uppercase;
 }
-
-/* ---- Results table ---- */
 .crown-report:not(.without-letterhead) .report-table {
   background: transparent;
 }
-
 .crown-report .crown-table {
   width: 100% !important;
   table-layout: fixed;
   border-collapse: separate !important;
   border-spacing: 0 !important;
-  font-family: Verdana, Geneva, Tahoma, sans-serif !important;
+  font-family: Verdana,Geneva,Tahoma,sans-serif !important;
 }
-.crown-report .crown-table > thead > tr > th:nth-child(1) { width: 40%; }
-.crown-report .crown-table.with-flags > thead > tr > th:nth-child(1) { width: 36%; }
-.crown-report .crown-table.with-flags > thead > tr > th:nth-child(2) { width: 13%; }
-.crown-report .crown-table.with-flags > thead > tr > th:nth-child(3) { width: 13%; }
-.crown-report .crown-table.with-flags > thead > tr > th:nth-child(4) { width: 27%; }
-.crown-report .crown-table.with-flags > thead > tr > th:nth-child(5) { width: 11%; }
+.crown-report .crown-table > thead > tr > th:nth-child(1) {
+  width: 40%;
+}
+.crown-report .crown-table.with-flags > thead > tr > th:nth-child(1) {
+  width: 36%;
+}
+.crown-report .crown-table.with-flags > thead > tr > th:nth-child(2) {
+  width: 13%;
+}
+.crown-report .crown-table.with-flags > thead > tr > th:nth-child(3) {
+  width: 13%;
+}
+.crown-report .crown-table.with-flags > thead > tr > th:nth-child(4) {
+  width: 27%;
+}
+.crown-report .crown-table.with-flags > thead > tr > th:nth-child(5) {
+  width: 11%;
+}
 .crown-report .crown-table.with-flags > thead > tr > th:not(:first-child),
 .crown-report .crown-table.with-flags > tbody > tr > td:not(:first-child) {
   padding-inline: 1.5mm !important;
   overflow-wrap: anywhere;
 }
-
 .crown-report .crown-table > thead > tr > th {
   background: transparent !important;
   color: var(--crown-ink) !important;
-  font: 700 10.5px Verdana, Geneva, Tahoma, sans-serif !important;
+  font: 700 10.5px Verdana,Geneva,Tahoma,sans-serif !important;
   text-align: left !important;
   text-transform: none !important;
   letter-spacing: 0 !important;
@@ -201,14 +222,15 @@ aside {
   border-right: 1px dashed #333 !important;
   border-radius: 0 4px 4px 0;
 }
-.crown-report .crown-table > thead > tr > th:nth-child(2) { text-align: left !important; }
-
+.crown-report .crown-table > thead > tr > th:nth-child(2) {
+  text-align: left !important;
+}
 .crown-report .crown-table > tbody > tr > td {
   padding: 1.3mm 2.5mm !important;
   border: 0 !important;
   background: transparent !important;
   color: var(--crown-ink) !important;
-  font: 400 10.5px/1.3 Verdana, Geneva, Tahoma, sans-serif !important;
+  font: 400 10.5px/1.3 Verdana,Geneva,Tahoma,sans-serif !important;
   text-align: left !important;
   vertical-align: top !important;
 }
@@ -224,7 +246,7 @@ aside {
 }
 .crown-report .crown-table .report-interpretation-block {
   width: 100%;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: Arial,Helvetica,sans-serif;
   font-size: 9px;
   line-height: 1.28;
   color: #111827;
@@ -250,13 +272,13 @@ aside {
 }
 .crown-report .crown-table .report-interpretation .interpretation-content {
   width: 100%;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: Arial,Helvetica,sans-serif;
   font-size: 9px;
   line-height: 1.28;
   color: #111827;
   text-align: left;
 }
-.crown-report .crown-table .report-interpretation .interpretation-content :is(b, strong) {
+.crown-report .crown-table .report-interpretation .interpretation-content :is(b,strong) {
   display: inline !important;
   font-family: inherit !important;
   font-size: inherit !important;
@@ -265,16 +287,16 @@ aside {
 }
 .crown-report .crown-table .report-interpretation .interpretation-content small {
   display: inline !important;
-  font-size: 0.85em !important;
+  font-size: .85em !important;
   color: inherit;
 }
-.crown-report .crown-table .report-interpretation .interpretation-content :is(p, h1, h2, h3, h4, h5, h6) {
+.crown-report .crown-table .report-interpretation .interpretation-content :is(p,h1,h2,h3,h4,h5,h6) {
   margin: 0 0 .6mm;
 }
 .crown-report .crown-table .report-interpretation .interpretation-content p:last-child {
   margin-bottom: 0;
 }
-.crown-report .crown-table .report-interpretation .interpretation-content :is(ul, ol) {
+.crown-report .crown-table .report-interpretation .interpretation-content :is(ul,ol) {
   margin: .6mm 0 .8mm;
   padding-left: 5mm;
 }
@@ -297,7 +319,7 @@ aside {
   border-collapse: collapse;
   margin: .7mm 0 .8mm;
 }
-.crown-report .crown-table .report-interpretation .interpretation-content table :is(th, td) {
+.crown-report .crown-table .report-interpretation .interpretation-content table :is(th,td) {
   padding: 2.5px 6px;
   border: 1px solid #cbd5e1;
   background: transparent;
@@ -314,14 +336,15 @@ aside {
   background: #f8fafc;
   font-weight: 700;
 }
-
-.crown-report .crown-table tr.crown-department-row td { padding: 4mm 0 1.5mm !important; }
+.crown-report .crown-table tr.crown-department-row td {
+  padding: 4mm 0 1.5mm !important;
+}
 .crown-report .crown-table tr.crown-department-row td > div {
   padding: 1.6mm 2.5mm;
   border: 1px dashed #333;
   border-radius: 4px;
   text-align: center;
-  font: 700 10.5px Verdana, Geneva, Tahoma, sans-serif;
+  font: 700 10.5px Verdana,Geneva,Tahoma,sans-serif;
   letter-spacing: .02em;
 }
 .crown-report .crown-table tr.crown-panel-row td {
@@ -330,7 +353,6 @@ aside {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-
 .crown-report .crown-table .report-test-name {
   display: block;
   font-weight: 400 !important;
@@ -340,53 +362,54 @@ aside {
   margin-top: .5mm;
   padding-left: 2mm;
   color: #374151 !important;
-  font: 400 7.5px Verdana, Geneva, Tahoma, sans-serif !important;
+  font: 400 7.5px Verdana,Geneva,Tahoma,sans-serif !important;
   letter-spacing: .01em;
 }
-
-.crown-report .crown-table .report-observed { text-align: left !important; }
-.crown-report .crown-table .report-observed-value {
-  font: 400 10.5px Verdana, Geneva, Tahoma, sans-serif !important;
-  color: var(--crown-ink) !important;
+.crown-report .crown-table .report-observed {
+  text-align: left !important;
 }
-.crown-report .crown-table tr.out-of-range .report-observed-value,
-.crown-report .crown-table .report-observed.is-out-of-range .report-observed-value {
-  font-weight: 700 !important;
-  font-size: 11px !important;
+.crown-report .crown-table .report-observed-value {
+  font: 400 10.5px Verdana,Geneva,Tahoma,sans-serif !important;
+  color: var(--crown-ink) !important;
 }
 .crown-report .crown-table .crown-flag {
   display: inline-block;
   white-space: nowrap;
-  font: 700 9px Verdana, Geneva, Tahoma, sans-serif !important;
+  font: 700 9px Verdana,Geneva,Tahoma,sans-serif !important;
   color: var(--crown-ink) !important;
 }
-.crown-report .crown-table .crown-range { white-space: pre-line; }
+.crown-report .crown-table .crown-range {
+  white-space: pre-line;
+}
 .crown-report .crown-table .report-narrative-row td {
   padding-top: 0 !important;
   font-size: 10px !important;
 }
 .crown-report .crown-table .report-row-remark {
-  font: 400 8.5px Verdana, Geneva, Tahoma, sans-serif !important;
+  font: 400 8.5px Verdana,Geneva,Tahoma,sans-serif !important;
   color: #374151 !important;
 }
-
 .crown-specimen {
   margin-top: 2.5mm;
-  font: 400 8.5px Verdana, Geneva, Tahoma, sans-serif;
+  font: 400 8.5px Verdana,Geneva,Tahoma,sans-serif;
 }
-.crown-specimen b { display: block; font-weight: 700; font-size: 9px; }
-.crown-specimen span { display: block; padding-left: 1mm; }
-
+.crown-specimen b {
+  display: block;
+  font-weight: 700;
+  font-size: 9px;
+}
+.crown-specimen span {
+  display: block;
+  padding-left: 1mm;
+}
 .crown-report .report-department-heading {
   margin: 0 0 2mm;
   padding: 1.6mm 2.5mm;
   border: 1px dashed #333;
   border-radius: 4px;
   color: var(--crown-ink);
-  font: 700 10.5px Verdana, Geneva, Tahoma, sans-serif;
+  font: 700 10.5px Verdana,Geneva,Tahoma,sans-serif;
 }
-
-/* ---- End of report ---- */
 .crown-report .report-paper .report-end {
   position: static !important;
   display: flex !important;
@@ -397,13 +420,13 @@ aside {
   padding-top: 1.5mm !important;
   border-top: 1.4px solid #111;
   color: var(--crown-ink) !important;
-  font: 700 9px Verdana, Geneva, Tahoma, sans-serif !important;
+  font: 700 9px Verdana,Geneva,Tahoma,sans-serif !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
 }
-.crown-report .report-end b { font-size: 9.5px; }
-
-/* ---- Signature: bottom-right, above the footer artwork ---- */
+.crown-report .report-end b {
+  font-size: 9.5px;
+}
 .crown-report .report-paper .crown-signature {
   position: absolute !important;
   left: auto !important;
@@ -418,7 +441,7 @@ aside {
   gap: .3mm !important;
   text-align: right !important;
   border: 0 !important;
-  font-family: Verdana, Geneva, Tahoma, sans-serif !important;
+  font-family: Verdana,Geneva,Tahoma,sans-serif !important;
 }
 .crown-report .report-paper .crown-signature .signature-image {
   display: block !important;
@@ -432,14 +455,16 @@ aside {
 .crown-report.pdf-export .crown-signature img {
   width: 100% !important;
   height: 100% !important;
+  -o-object-fit: contain !important;
   object-fit: contain !important;
+  -o-object-position: right bottom !important;
   object-position: right bottom !important;
 }
 .crown-report .report-paper .crown-signature .signature-authority {
   display: block;
   width: 100%;
   color: var(--crown-ink) !important;
-  font: 700 9.5px Verdana, Geneva, Tahoma, sans-serif !important;
+  font: 700 9.5px Verdana,Geneva,Tahoma,sans-serif !important;
   letter-spacing: .02em;
   text-align: right !important;
   text-transform: uppercase;
@@ -451,7 +476,7 @@ aside {
   padding-top: 0;
   border-top: 0;
   color: var(--crown-ink) !important;
-  font: 700 9.5px Verdana, Geneva, Tahoma, sans-serif !important;
+  font: 700 9.5px Verdana,Geneva,Tahoma,sans-serif !important;
   letter-spacing: 0 !important;
   text-align: right !important;
   text-transform: none !important;
@@ -463,41 +488,42 @@ aside {
   padding-top: .8mm;
   border-top: 1px dotted #333;
   color: var(--crown-ink) !important;
-  font: 700 8.5px/1.25 Verdana, Geneva, Tahoma, sans-serif !important;
+  font: 700 8.5px/1.25 Verdana,Geneva,Tahoma,sans-serif !important;
   text-align: right !important;
 }
 .crown-report .report-paper .crown-signature .signature-credentials {
   display: block;
   color: var(--crown-ink) !important;
-  font: 700 8.5px/1.25 Verdana, Geneva, Tahoma, sans-serif !important;
+  font: 700 8.5px/1.25 Verdana,Geneva,Tahoma,sans-serif !important;
   white-space: normal !important;
   text-align: right !important;
   text-transform: none !important;
 }
-
-/* ---- Page number sits on the footer band, bottom right ---- */
 .crown-report .report-paper .report-page-number {
   left: auto !important;
   right: 12mm !important;
   bottom: 4.5mm !important;
   transform: none !important;
   color: var(--crown-navy) !important;
-  font: 700 9px Arial, Helvetica, sans-serif !important;
+  font: 700 9px Arial,Helvetica,sans-serif !important;
 }
-
-/* ---- Without letterhead (pre-printed Crown stationery) ---- */
 .crown-report.without-letterhead .report-art,
 .crown-report.without-letterhead .report-watermark,
-.crown-report.without-letterhead .crown-letterhead-contact { display: none !important; }
+.crown-report.without-letterhead .crown-letterhead-contact {
+  display: none !important;
+}
 .crown-report.without-letterhead .report-paper .report-content,
 .crown-report.without-letterhead .report-paper.continuation-page .report-content {
-  top: 59mm !important;
-  bottom: 39mm !important;
-  left: 12mm !important;
-  right: 12mm !important;
+  inset: 59mm 12mm 39mm !important;
 }
-.crown-report.without-letterhead .crown-signature { bottom: 0 !important; width: 62mm !important; }
-.crown-report.without-letterhead .report-page-number { bottom: 30mm !important; color: #111 !important; }
+.crown-report.without-letterhead .crown-signature {
+  bottom: 0 !important;
+  width: 62mm !important;
+}
+.crown-report.without-letterhead .report-page-number {
+  bottom: 30mm !important;
+  color: #111 !important;
+}
 
 /* ===================================================================
    BILL / MONEY RECEIPT
